@@ -289,7 +289,7 @@ target_compile_definitions(ZuCompleluxe PRIVATE
 )
 
 if(MINGW OR CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(ZuCompleluxe PRIVATE -O1 -fno-omit-frame-pointer -march=i686 -mno-sse -mno-sse2 -mstackrealign)
+    target_compile_options(ZuCompleluxe PRIVATE -O2 -fno-omit-frame-pointer -march=i686 -mno-sse -mno-sse2 -mstackrealign)
     target_link_options(ZuCompleluxe PRIVATE
         -static -mwindows
         -Wl,--major-os-version=5,--minor-os-version=1,--major-subsystem-version=5,--minor-subsystem-version=1
