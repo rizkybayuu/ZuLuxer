@@ -45,5 +45,4 @@ BEGIN
     END
 END
 
-/* ZuLuxer Game Assets (levels/, fonts/, images/, properties/) */
-#include "zl_assets.rc"
+/* ZuLuxer Game Assets (levels/, fonts/, images/, properties/) are bundled in the appended ZIP overlay */
