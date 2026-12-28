@@ -57,7 +57,7 @@ function(zc_add_sidecar_dll TARGET_NAME OUT_DIR)
     )
     target_compile_definitions(${TARGET_NAME} PRIVATE ${ARG_DEFS} _WIN32_WINNT=0x0501 WINVER=0x0501)
     if(MINGW OR CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-        target_compile_options(${TARGET_NAME} PRIVATE -m32 -O2 -march=i686 -mno-sse -mno-sse2 -mstackrealign -s -Wall -Werror=int-conversion)
+        target_compile_options(${TARGET_NAME} PRIVATE -m32 -O2 -fno-omit-frame-pointer -march=i686 -mno-sse -mno-sse2 -mstackrealign -s -Wall -Werror=int-conversion)
         target_link_options(${TARGET_NAME} PRIVATE
             -m32 -static -s
             -Wl,--kill-at
@@ -289,11 +289,11 @@ target_compile_definitions(ZuCompleluxe PRIVATE
 )
 
 if(MINGW OR CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(ZuCompleluxe PRIVATE -O2 -fno-omit-frame-pointer -march=i686 -mno-sse -mno-sse2 -mstackrealign)
+    target_compile_options(ZuCompleluxe PRIVATE -O2 -g0 -ffunction-sections -fdata-sections -fno-asynchronous-unwind-tables -fno-unwind-tables -march=i686 -mno-sse -mno-sse2 -mstackrealign)
     target_link_options(ZuCompleluxe PRIVATE
-        -static -mwindows
+        -static -mwindows -s
         -Wl,--major-os-version=5,--minor-os-version=1,--major-subsystem-version=5,--minor-subsystem-version=1
-        -Wl,--build-id,--nxcompat,--dynamicbase,--tsaware
+        -Wl,--build-id,--nxcompat,--dynamicbase,--gc-sections,--tsaware
     )
 endif()
 
