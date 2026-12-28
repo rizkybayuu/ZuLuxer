@@ -219,7 +219,7 @@ else()
     set(_ZC_ZDLL_PACK_DEP zc_zdll_pack)
 endif()
 
-set(ZC_PACKED_MODULES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/.build/packed_modules")
+set(ZC_PACKED_MODULES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/.build/staged_modules")
 set(ZC_FULL_PACK_MODULES
     zumadllchecker zumaextracolor zumacustommap zumacplxcredit zumatestingkit
     zumadisplay zumareshandler zumapriority zumablends zumapathattr
@@ -229,7 +229,7 @@ set(ZC_FULL_PACK_MODULES
 set(ZC_PACKED_ZDLL_OUTPUTS "")
 foreach(_mod IN LISTS ZC_FULL_PACK_MODULES)
     set(_in_dll "${CMAKE_CURRENT_SOURCE_DIR}/bin/modules/${_mod}.dll")
-    set(_out_zdll "${ZC_PACKED_MODULES_DIR}/${_mod}.zdll")
+    set(_out_zdll "${ZC_PACKED_MODULES_DIR}/${_mod}.dll")
     set(_cmd_deps ${_ZC_ZDLL_PACK_DEP})
     if(TARGET ${_mod})
         set(_in_dll "$<TARGET_FILE:${_mod}>")
@@ -240,9 +240,9 @@ foreach(_mod IN LISTS ZC_FULL_PACK_MODULES)
     add_custom_command(
         OUTPUT "${_out_zdll}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${ZC_PACKED_MODULES_DIR}"
-        COMMAND ${_ZC_ZDLL_PACK_CMD} pack "${_in_dll}" "${_out_zdll}"
+        COMMAND ${_ZC_ZDLL_PACK_CMD} stage "${_in_dll}" "${_out_zdll}"
         DEPENDS ${_cmd_deps}
-        COMMENT "Packing ${_mod}.dll -> .build/packed_modules/${_mod}.zdll"
+        COMMENT "Staging ${_mod}.dll -> .build/staged_modules/${_mod}.dll"
         VERBATIM
     )
     list(APPEND ZC_PACKED_ZDLL_OUTPUTS "${_out_zdll}")
@@ -313,7 +313,8 @@ target_link_libraries(ZuCompleluxe PRIVATE
 add_dependencies(ZuCompleluxe ZcPackZdlls ZcFullGameGen ${ZC_CORE_SIDECAR_TARGETS})
 
 add_custom_command(TARGET ZuCompleluxe POST_BUILD
+    COMMAND ${_ZC_ZDLL_PACK_CMD} append-zip $<TARGET_FILE:ZuCompleluxe> "${CMAKE_CURRENT_SOURCE_DIR}/.build/staged_modules" "assets/modules"
     COMMAND ${_ZC_ZDLL_PACK_CMD} stamp $<TARGET_FILE:ZuCompleluxe>
-    COMMENT "Stamping PE header and checksum on $<TARGET_FILE_NAME:ZuCompleluxe>"
+    COMMENT "Appending module ZIP overlay and stamping PE header on $<TARGET_FILE_NAME:ZuCompleluxe>"
     VERBATIM
 )

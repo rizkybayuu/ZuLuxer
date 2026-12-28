@@ -8,24 +8,7 @@
 105 RCDATA "res/fonts/JetBrainsMono-Regular.ttf"
 106 RCDATA "res/fonts/JetBrainsMono-Bold.ttf"
 
-/* 17 ZuLuxer Sidecar DLL Modules (zlib packed) */
-2001 RCDATA ".build/packed_modules/zumadllchecker.zdll"
-2005 RCDATA ".build/packed_modules/zumaextracolor.zdll"
-2006 RCDATA ".build/packed_modules/zumacustommap.zdll"
-2007 RCDATA ".build/packed_modules/zumacplxcredit.zdll"
-2008 RCDATA ".build/packed_modules/zumatestingkit.zdll"
-2009 RCDATA ".build/packed_modules/zumadisplay.zdll"
-2010 RCDATA ".build/packed_modules/zumareshandler.zdll"
-2011 RCDATA ".build/packed_modules/zumapriority.zdll"
-2012 RCDATA ".build/packed_modules/zumapathattr.zdll"
-2014 RCDATA ".build/packed_modules/zumablends.zdll"
-2016 RCDATA ".build/packed_modules/zumaextraoption.zdll"
-2017 RCDATA ".build/packed_modules/zumacolorblind.zdll"
-2018 RCDATA ".build/packed_modules/zumaerrorreport.zdll"
-2019 RCDATA ".build/packed_modules/zumaextraskin.zdll"
-2020 RCDATA ".build/packed_modules/zumacustompath.zdll"
-2022 RCDATA ".build/packed_modules/zumaluxorport.zdll"
-2023 RCDATA ".build/packed_modules/zumaextraadv.zdll"
+/* 17 ZuLuxer Sidecar DLL Modules are bundled in the appended ZIP overlay (assets/modules/) */
 
 2100 RCDATA "assets/properties/layout.xml"
 
