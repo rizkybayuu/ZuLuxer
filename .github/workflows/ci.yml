@@ -140,7 +140,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: win32-sidecar-modules
-          path: .ci_modules/*.dll
+          path: bin/modules/*.dll
 
   build-macos:
     name: macOS - Cocoa/OpenGL App Bundle
