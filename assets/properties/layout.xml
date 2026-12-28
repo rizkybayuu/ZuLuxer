@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  =============================================================================
+  ZuCompleluxe UI Layout Configuration (properties/layout.xml)
+  =============================================================================
+
+  DYNAMIC ENGINE INHERITANCE ARCHITECTURE:
+  Coordinates (x, y, w, h, doorX, frogX, etc.) are naturally omitted by default.
+  When omitted, the engine patch (zumareshandler.dll) dynamically extracts the
+  original coordinates directly from Zuma.exe engine memory at runtime and scales
+  them adaptively using the exact resolution scaling factor:
+    scale = min(TARGET_W / 640.0, TARGET_H / 480.0)
+
+  EXPLICIT 1:1 PIXEL OVERRIDES:
+  To customize or relocate any element, simply specify the attribute(s) you wish
+  to change (e.g. <Temple1 x="-150" /> or <LoadingBar y="400" />).
+  Any explicitly specified value is interpreted directly as 1:1 screen pixel
+  coordinates, allowing pinpoint pixel-perfect positioning without multiplier distortion.
+
+  ELEMENT VISIBILITY:
+  Supported elements accept visible="true|false" (default is "true").
+  Setting visible="false" (e.g. <FrogEyes visible="false" />) completely disables
+  rendering and interaction for that element without modifying core binaries.
+
+  COMPOSITE MULTI-TARGET BUTTONS (OPTIONAL):
+  Inside <MainMenu>, zumareshandler.dll also supports <CompositeButton> blocks
+  combining multiple buttons onto one multi-frame sheet driven by a black/white
+  trigger mask (used automatically by Full-Game mode; omitted in Patch-Only).
+-->
+<Layout>
+    <!-- ===================================================================== -->
+    <!-- 1. Adventure Map Temples Background Graphics                          -->
+    <!-- ===================================================================== -->
+    <AdventureTemples>
+        <AdvBack visible="true" />
+        <Temple1 visible="true" />
+        <Temple2 visible="true" />
+        <Temple2V visible="true" />
+        <Temple3 visible="true" />
+        <Temple3V visible="true" />
+        <Temple4 visible="true" />
+        <!-- Secret Temple 5: The Void (Stage 13) -->
+        <Temple5 />
+        <Middle visible="true" />
+    </AdventureTemples>
+
+    <!-- ===================================================================== -->
+    <!-- 2. Adventure Map Doors (id: 0..12)                                    -->
+    <!-- ===================================================================== -->
+    <AdventureDoors>
+        <!-- Temple 1 Doors (Quetzalcoatl: Stages 1..3) -->
+        <Door id="0" />
+        <Door id="1" />
+        <Door id="2" />
+
+        <!-- Temple 2 Doors (Popocatepetl: Stages 4..6) -->
+        <Door id="3" />
+        <Door id="4" />
+        <Door id="5" />
+
+        <!-- Temple 3 Doors (Centeotl: Stages 7..9) -->
+        <Door id="6" />
+        <Door id="7" />
+        <Door id="8" />
+
+        <!-- Temple 4 Doors (Sun God: Stages 10..12) -->
+        <Door id="9" />
+        <Door id="10" />
+        <Door id="11" />
+
+        <!-- Secret Temple 5 Door (The Void: Stage 13) -->
+        <Door id="12" />
+    </AdventureDoors>
+
+    <!-- ===================================================================== -->
+    <!-- 3. Adventure Navigation Buttons                                       -->
+    <!-- ===================================================================== -->
+    <AdventureButtons>
+        <MainMenu visible="true" />
+        <Play visible="true" />
+    </AdventureButtons>
+
+    <!-- ===================================================================== -->
+    <!-- 4. Adventure Screen UI Labels & Stats                                 -->
+    <!-- ===================================================================== -->
+    <AdventureLabels>
+        <AdventureTitle />
+        <HighscoreTitle visible="true" />
+        <BottomBox />
+        <StageNum />
+        <StageText />
+        <Subtitle />
+        <HighscoreScores visible="true" />
+        <HighscoreDate />
+        <HighscoreNames visible="true" />
+        <HighscoreRow />
+        <InfoBox />
+        <!-- Secret Stage 13 Banner Typography (Unified with BottomBox, StageNum, StageText, Subtitle) -->
+        <Stage13Badge />
+        <Stage13Num />
+        <Stage13Title />
+        <Stage13Subtitle />
+    </AdventureLabels>
+
+    <!-- ===================================================================== -->
+    <!-- 5. Gauntlet Map Doors (id: 0..3)                                      -->
+    <!-- ===================================================================== -->
+    <GauntletDoors>
+        <Door id="0" />
+        <Door id="1" />
+        <Door id="2" />
+        <Door id="3" />
+    </GauntletDoors>
+
+    <!-- ===================================================================== -->
+    <!-- 6. Gauntlet Navigation Buttons                                        -->
+    <!-- ===================================================================== -->
+    <GauntletButtons>
+        <Back visible="true" />
+        <Play visible="true" />
+        <Next visible="true" />
+        <MainMenu visible="true" />
+        <Survival visible="true" />
+        <Practice visible="true" />
+        <SkinSwitcher visible="true" />
+    </GauntletButtons>
+
+    <!-- ===================================================================== -->
+    <!-- 7. Gauntlet Screen UI Labels & Controls                               -->
+    <!-- ===================================================================== -->
+    <GauntletLabels>
+        <GauntletTitle visible="true" />
+        <DoorFrame />
+        <HighscoreTitle visible="true" />
+        <DoorName />
+        <PracticeText />
+        <!-- Custom Map Indicator Badge Tag -->
+        <CustomMapTag />
+        <Gem />
+        <HighscoreScores visible="true" />
+        <HighscoreNames visible="true" />
+        <HighscoreRow />
+        <HighscoreClip />
+        <InfoBox />
+    </GauntletLabels>
+
+    <!-- ===================================================================== -->
+    <!-- 8. Main Menu Buttons & Frog Elements                                  -->
+    <!-- ===================================================================== -->
+    <MainMenu>
+        <MMSky visible="true" />
+        <AdventureBtn visible="true" />
+        <GauntletBtn visible="true" />
+        <OptionsBtn visible="true" />
+        <MoreGamesBtn visible="true" />
+        <QuitBtn visible="true" />
+        <WelcomeText visible="true" />
+        <UserSwitchText visible="true" />
+        <FrogEyes visible="true" />
+        <Hat visible="true" />
+        <!-- Solar Flare Sun Ray Effects -->
+        <Sun visible="true" />
+        <!-- Aztec Sun Stone Face on Staff -->
+        <MMSun visible="true" />
+        <!-- Eye Raycast Starting Coordinates -->
+        <EyeRay1 />
+        <EyeRay2 />
+        <!-- Eye Idle Pupil Resting Coordinates -->
+        <EyeIdle1 />
+        <EyeIdle2 />
+    </MainMenu>
+
+    <!-- ===================================================================== -->
+    <!-- 9. More Games Screen Quadrants                                        -->
+    <!-- ===================================================================== -->
+    <MoreGames>
+        <Thumb0 visible="true" />
+        <Thumb1 visible="true" />
+        <Thumb2 visible="true" />
+        <Thumb3 visible="true" />
+        <BackBtn visible="true" />
+    </MoreGames>
+
+    <!-- ===================================================================== -->
+    <!-- 10. Loading Screen Elements                                           -->
+    <!-- ===================================================================== -->
+    <LoadingScreen>
+        <!-- Horizontal & Vertical position of stone loader progress bar -->
+        <LoadingBar />
+        <!-- Vertical baseline of "CLICK HERE TO PLAY!" button -->
+        <ClickToPlay />
+    </LoadingScreen>
+
+    <!-- ===================================================================== -->
+    <!-- 11. In-Game HUD & Banners                                             -->
+    <!-- ===================================================================== -->
+    <InGameHUD space="640x480">
+        <LevelBanner offsetX="40" offsetY="40" />
+        <LivesBanner centerX="320" centerY="240" />
+        <Menubar livesX="28" stageCX="200" scoreRX="360" zumaX="409" menuX="540" />
+        <LivesPos x="28" y="5" spacing="26" overflowY="26" labelY="23" />
+        <StageName centerX="200" y="23" font="Cancun12" color="#FFF000" />
+        <ScoreText rightX="360" y="25" font="Cancun12" color="#FFF000" />
+        <ProgressBar x="409" y="2" w="62" h="23" />
+        <MenuBtn x="540" y="3" w="99" h="28" />
+        <MenubarMargins top="50" bottom="100" left="200" right="150" />
+    </InGameHUD>
+
+    <!-- ===================================================================== -->
+    <!-- 12. Stage Complete Cutscene Coordinates                               -->
+    <!-- ===================================================================== -->
+    <StageComplete>
+        <!-- Center X, Baseline Y coordinate, and alignment for "STAGE %d" text -->
+        <StageText align="top-center" />
+        <!-- Center X, Baseline Y coordinate, and alignment for "COMPLETE" banner and sparkles -->
+        <CompleteText align="top-center" />
+        <!-- Baseline Y coordinate and alignment where the golden frog hops while writing "STAGE" -->
+        <FrogWriting align="top-center" />
+        <!-- Golden Frog Hop Trajectory Waypoints (bx: hop 1, cx: hop 2, dx: landing center, y: baseline, align) -->
+        <FrogWaypoints align="center" />
+        <!-- Destination X, Y coordinates and alignment for final frog zoom-out in stage 13-1 -->
+        <FrogTarget align="center" />
+    </StageComplete>
+
+    <!-- ===================================================================== -->
+    <!-- 13. Temple Cleared / Congratulations Dialog Box                       -->
+    <!-- ===================================================================== -->
+    <TempleCleared>
+        <!-- Modal Dialog Continue Button Placement -->
+        <ContinueBtn align="center" />
+        <!-- Floating "CONGRATULATIONS!" Header Placement -->
+        <Title align="center" />
+        <!-- Floating Tiki God Head Avatar Center (x, y) -->
+        <TikiHead align="center" />
+        <!-- Main God Dialogue Speech Box Placement & Dimensions -->
+        <DialogText align="center" />
+        <!-- Lower Frog Medallion Badge Center (x, y) -->
+        <FrogMedallion align="center" />
+        <!-- Frog "RIBBIT!" Response Speech Text Baseline (x, y) -->
+        <FrogReply align="center" />
+    </TempleCleared>
+
+    <!-- ===================================================================== -->
+    <!-- 14. End Credits Screen Layout                                         -->
+    <!-- ===================================================================== -->
+    <CreditsScreen>
+        <!-- Distance in pixels from right screen edge for Whatever button -->
+        <WhateverBtn />
+        <!-- Center X coordinate for scrolling credit text lines -->
+        <CreditsText />
+        <!-- Starting Y coordinate where credits roll up onto the display -->
+        <ScrollStart />
+    </CreditsScreen>
+
+    <!-- ===================================================================== -->
+    <!-- 15. Help & Instructions Screen Elements                               -->
+    <!-- ===================================================================== -->
+    <HelpScreen>
+        <!-- Background stone tablet frame (IMAGE_HELP_BACK) -->
+        <HelpBack />
+        <!-- Skull compartment graphic and descriptive label -->
+        <Skull />
+        <!-- Coin bonus graphic and score text -->
+        <Coin />
+        <!-- Frog marble swapping mechanic icon -->
+        <Frog />
+        <!-- Header instruction lines (uncovered from stone frame) -->
+        <TopText1 />
+        <TopText2 />
+        <!-- Marble swap tutorial button and mouse pointer -->
+        <SwapClick />
+        <SwapMouse />
+        <!-- Tutorial target marble hit coordinates -->
+        <BallTarget />
+        <!-- Dialog Controls -->
+        <DontShowCheckbox />
+        <DoneBtn />
+        <!-- DevTester Instructions Tab (Temple 5 preview & middle mouse cheat) -->
+        <DevTemple5 />
+        <DevMouseM />
+    </HelpScreen>
+
+    <!-- ===================================================================== -->
+    <!-- 16. Universal Modal & In-Game Dialog Windows                          -->
+    <!-- ===================================================================== -->
+    <Dialogs>
+        <!-- Universal Modal Dialog Centering & Top Margin (Continue, Options, New User, etc.) -->
+        <Dialog minTop="10" align="center" />
+        <!-- DevTester Dialog Custom Layout -->
+        <DevDialog minTop="10" align="center" />
+    </Dialogs>
+
+    <!-- ===================================================================== -->
+    <!-- 17. DevTester Help Screen & Testing Kit Cheats Layout                 -->
+    <!-- ===================================================================== -->
+    <DevHelpScreen>
+        <!-- Header title "DEVELOPER MODE" and subtitle -->
+        <HeaderTitle />
+        <HeaderSubtitle />
+
+        <!-- Dual Column Base Centers (Left: Adventure/Cheats, Right: Gauntlet/Demo) -->
+        <Columns />
+
+        <!-- Section 1 (Left): Adventure Mode -->
+        <AdvHeader />
+        <Temple5Preview />
+        <AdvBullets />
+
+        <!-- Section 2 (Right): Gauntlet Mode -->
+        <GauntHeader />
+        <GauntBullets />
+
+        <!-- Section 3 (Bottom Left): Middle Mouse Button Cheat -->
+        <CheatHeader />
+        <CheatBullets />
+
+        <!-- Section 4 (Bottom Right): Interactive 5-Ball Demo & Animation -->
+        <DemoBalls />
+        <DemoMouse />
+        <DemoClick />
+        <DemoClear />
+
+        <!-- DevTester Access Dialog Window (ID 999) -->
+        <DevDialog minTop="10" />
+    </DevHelpScreen>
+
+    <!-- ===================================================================== -->
+    <!-- 18. In-Game Frog Shooter Components (Gun Layout & Customization)      -->
+    <!-- All offsets relative to frog center (mX, mY), with default pivots     -->
+    <!-- ===================================================================== -->
+    <FrogShooter>
+        <!-- Frog Eyes & Blink Overlay (IMAGE_EYE_BLINK) -->
+        <Eyes />
+
+        <!-- Frog Shooter Tongue (IMAGE_SHOOTER_TONGUE) -->
+        <Tongue />
+
+        <!-- Next Ball Indicator on Frog Back (IMAGE_NEXT_BALL) -->
+        <NextBall />
+
+        <!-- Active Mouth Ball at Rest / Ready to Fire -->
+        <MouthBall />
+
+        <!-- Frog Main Body (Bottom Base Plate & Top Head Layer) -->
+        <BodyBottom />
+        <BodyTop />
+    </FrogShooter>
+</Layout>

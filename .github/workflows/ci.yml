@@ -1,0 +1,315 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-and-verify:
+    name: Build CMake (MinGW32)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and audit Win32 PE targets in Fedora 41
+        run: |
+          docker run --rm -i -v "${{ github.workspace }}:/work" -w /work fedora:41 bash -euo pipefail <<'DOCKER_EOF'
+          dnf install -y --setopt=install_weak_deps=False \
+            gcc cmake make zlib-devel python3 \
+            mingw32-gcc mingw32-zlib-static mingw32-winpthreads-static
+          mkdir -p .ci_host .ci_modules
+          gcc -O2 -s -Wall -Wextra -Werror builder/zc_zdll_pack.c -lz -o .ci_host/zc_zdll_pack
+          cmake -S . -B .ci_build_win32 \
+            -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw32.cmake \
+            -DZC_HOST_ZDLL_PACK="$PWD/.ci_host/zc_zdll_pack"
+          cmake --build .ci_build_win32 --parallel
+          test -f ZuLuxer.exe
+          MODULES=(
+            zumadllchecker.dll zumacustommap.dll zumacplxcredit.dll zumatestingkit.dll
+            zumadisplay.dll zumareshandler.dll zumapriority.dll zumablends.dll
+            zumapathattr.dll zumaextraoption.dll zumacolorblind.dll zumaerrorreport.dll
+            zumaextraskin.dll zumacustompath.dll zumaextracolor.dll zumaluxorport.dll
+            zumaextraadv.dll
+          )
+          AUDIT_ARGS=("ZuLuxer.exe")
+          for m in "${MODULES[@]}"; do
+            test -f "bin/modules/$m"
+            cp -f "bin/modules/$m" ".ci_modules/$m"
+            AUDIT_ARGS+=(".ci_modules/$m")
+          done
+          python3 - "${AUDIT_ARGS[@]}" <<'PYEOF'
+          import glob, struct, sys
+
+          ALLOWED = {
+              "kernel32.dll", "user32.dll", "gdi32.dll", "comctl32.dll",
+              "shell32.dll", "ole32.dll", "advapi32.dll", "wininet.dll", "winhttp.dll",
+              "msvcrt.dll", "version.dll", "winmm.dll", "comdlg32.dll",
+              "ws2_32.dll", "imm32.dll", "shlwapi.dll", "oleaut32.dll",
+              "msimg32.dll", "psapi.dll", "dbghelp.dll", "bcrypt.dll",
+              "crypt32.dll", "ddraw.dll", "dsound.dll", "dinput8.dll",
+              "d3d9.dll", "opengl32.dll",
+          }
+
+          def rva_to_off(sections, rva):
+              for vaddr, vsize, rptr, rsize in sections:
+                  span = max(vsize, rsize)
+                  if vaddr <= rva < vaddr + span:
+                      return rva - vaddr + rptr
+              return None
+
+          def read_cstr(data, off):
+              if off is None or off < 0 or off >= len(data):
+                  return ""
+              end = data.find(b"\x00", off)
+              if end < 0:
+                  end = len(data)
+              return data[off:end].decode("ascii", errors="replace")
+
+          files = []
+          for arg in sys.argv[1:]:
+              matched = sorted(glob.glob(arg))
+              files.extend(matched if matched else [arg])
+
+          failed = False
+          for path in files:
+              with open(path, "rb") as f:
+                  data = f.read()
+              if len(data) < 0x40 or data[:2] != b"MZ":
+                  print(f"FAIL {path}: invalid DOS header")
+                  failed = True
+                  continue
+              e_lfanew = struct.unpack_from("<I", data, 0x3C)[0]
+              if e_lfanew + 0x18 > len(data) or data[e_lfanew:e_lfanew + 4] != b"PE\x00\x00":
+                  print(f"FAIL {path}: invalid PE header")
+                  failed = True
+                  continue
+              num_sec = struct.unpack_from("<H", data, e_lfanew + 6)[0]
+              opt_sz = struct.unpack_from("<H", data, e_lfanew + 20)[0]
+              opt_off = e_lfanew + 24
+              magic = struct.unpack_from("<H", data, opt_off)[0]
+              if magic not in (0x10B, 0x20B):
+                  print(f"FAIL {path}: unsupported PE magic {magic:#x}")
+                  failed = True
+                  continue
+              dd_off = opt_off + (96 if magic == 0x10B else 112)
+              imp_rva, imp_sz = struct.unpack_from("<II", data, dd_off + 8)
+              sec_off = opt_off + opt_sz
+              sections = []
+              for i in range(num_sec):
+                  base = sec_off + i * 40
+                  vsize, vaddr, rsize, rptr = struct.unpack_from("<IIII", data, base + 8)
+                  sections.append((vaddr, vsize, rptr, rsize))
+              imp_off = rva_to_off(sections, imp_rva) if imp_rva else None
+              if imp_off is None:
+                  print(f"FAIL {path}: missing import directory")
+                  failed = True
+                  continue
+              imports = []
+              pos = imp_off
+              while pos + 20 <= len(data):
+                  orig_ft, ts, fwd, name_rva, ft = struct.unpack_from("<IIIII", data, pos)
+                  if orig_ft == 0 and name_rva == 0 and ft == 0:
+                      break
+                  dll_name = read_cstr(data, rva_to_off(sections, name_rva)).lower()
+                  if dll_name:
+                      imports.append(dll_name)
+                  pos += 20
+              if not imports:
+                  print(f"FAIL {path}: zero PE imports")
+                  failed = True
+                  continue
+              bad = [d for d in imports if d not in ALLOWED]
+              if bad:
+                  print(f"FAIL {path}: disallowed non-system DLL imports: {bad} (all={imports})")
+                  failed = True
+              else:
+                  print(f"PASS {path}: {len(imports)} system imports ({', '.join(imports)})")
+
+          if failed:
+              sys.exit(1)
+          PYEOF
+          rm -rf .ci_host .ci_build_win32
+          DOCKER_EOF
+
+      - name: Upload built Win32 sidecar modules
+        uses: actions/upload-artifact@v4
+        with:
+          name: win32-sidecar-modules
+          path: .ci_modules/*.dll
+
+  build-macos:
+    name: macOS - Cocoa/OpenGL App Bundle
+    runs-on: macos-26
+    timeout-minutes: 15
+    needs: build-and-verify
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Win32 sidecar modules
+        uses: actions/download-artifact@v4
+        with:
+          name: win32-sidecar-modules
+          path: bin/modules
+
+      - name: Install Homebrew dependencies
+        run: |
+          brew install cmake pkg-config sdl2 freetype jpeg-turbo libpng giflib libopenmpt
+
+      - name: Build and audit ZuLuxer.app (macOS arm64)
+        run: |
+          bash compat/macos/build_macos.sh --full --arm64
+          APP="compat/macos/build/ZuLuxer.app"
+          for bin in zucompleluxe-gui zucompleluxe-runner zucompleluxe-patcher; do
+            file "$APP/Contents/MacOS/$bin"
+            file "$APP/Contents/MacOS/$bin" | grep -q "arm64"
+          done
+          echo "=== Auditing otool -L for unbundled Homebrew / /usr/local refs ==="
+          for bin in "$APP/Contents/MacOS/"zucompleluxe-* "$APP/Contents/Frameworks/"*.dylib; do
+            [ -f "$bin" ] || continue
+            echo "--- $(basename "$bin") ---"
+            otool -L "$bin"
+            if otool -L "$bin" | awk 'NR>1 {print $1}' | grep -E '^(/opt/homebrew|/usr/local|/opt/local|@rpath)'; then
+              echo "FAIL: unbundled dylib reference in $bin" >&2
+              exit 1
+            fi
+          done
+          DLL_COUNT=$(find "$APP/Contents/Resources/assets/modules" -name '*.dll' | wc -l | tr -d ' ')
+          echo "Bundled sidecar DLL count: $DLL_COUNT"
+          test "$DLL_COUNT" -eq 16
+          codesign --verify --deep --strict "$APP"
+          echo "=== CLI smoke checks ==="
+          run_with_sample() {
+            local bin="$1" out="$2"
+            rm -f "$out"
+            "$bin" --help >"$out" 2>&1 &
+            local pid=$!
+            for i in $(seq 1 15); do
+              if ! kill -0 "$pid" 2>/dev/null; then
+                wait "$pid" || true
+                return 0
+              fi
+              sleep 1
+            done
+            echo "TIMEOUT: $bin --help still running (pid=$pid); capturing output & sample..."
+            cat "$out" 2>&1 || true
+            sample "$pid" 2 -file /tmp/hang_sample.txt 2>&1 || true
+            head -n 80 /tmp/hang_sample.txt 2>&1 || true
+            kill -9 "$pid" 2>/dev/null || true
+            return 124
+          }
+          run_with_sample "$APP/Contents/MacOS/zucompleluxe-patcher" /tmp/patch_help.txt
+          cat /tmp/patch_help.txt | head -n 8
+          grep -qi "ZuLuxer" /tmp/patch_help.txt
+          grep -qi "macOS" /tmp/patch_help.txt
+          ! grep -qi "Native Linux" /tmp/patch_help.txt
+          run_with_sample "$APP/Contents/MacOS/zucompleluxe-runner" /tmp/run_help.txt
+          cat /tmp/run_help.txt | head -n 8
+          grep -qi "ZuLuxer" /tmp/run_help.txt
+          grep -qi "Native macOS" /tmp/run_help.txt
+          ! grep -qi "Native Linux" /tmp/run_help.txt
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZuLuxer-macOS-arm64
+          path: compat/macos/build/ZuLuxer-*-macos-*.tar.gz
+
+  build-ios:
+    name: iOS - UIKit/GLES2 IPA & Simulator (arm64)
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    needs: [build-and-verify]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Win32 sidecar modules
+        uses: actions/download-artifact@v4
+        with:
+          name: win32-sidecar-modules
+          path: bin/modules
+
+      - name: Cache static iOS deps (device + simulator)
+        uses: actions/cache@v4
+        with:
+          path: |
+            compat/ios/deps/device
+            compat/ios/deps/sim
+          key: zuluxer-ios-static-deps-v1-${{ runner.arch }}
+
+      - name: Build and audit ZuLuxer.ipa (iOS arm64)
+        run: |
+          bash compat/ios/build_ios.sh --full --device
+          IPA="$(ls compat/ios/build/ZuLuxer-*-ios-arm64-64bit.ipa | head -n 1)"
+          file compat/ios/build/full_device/ZuLuxer.app/ZuLuxer
+          lipo -info compat/ios/build/full_device/ZuLuxer.app/ZuLuxer
+          DLL_COUNT=$(unzip -Z1 "$IPA" | grep -c '^Payload/ZuLuxer.app/assets/modules/.*\.dll$' || true)
+          echo "Bundled sidecar DLL count in IPA: $DLL_COUNT"
+          test "$DLL_COUNT" -eq 16
+          unzip -l "$IPA" | head -n 30
+
+      - name: Build and live-test on iOS Simulator (screenshot + logs)
+        run: |
+          bash compat/ios/build_ios.sh --full --sim
+          SIM_APP="compat/ios/build/full_sim/ZuLuxer.app"
+          codesign --verify --deep --strict "$SIM_APP"
+          file "$SIM_APP/ZuLuxer"
+          UDID="$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          cands = []
+          for rt, devs in data.get("devices", {}).items():
+              if "iOS" not in rt:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      cands.append((rt, d.get("name", ""), d["udid"]))
+          cands.sort(key=lambda x: (x[0], x[1]))
+          if not cands:
+              sys.exit(1)
+          print(cands[-1][2])
+          print(f"Selected simulator: {cands[-1][0]} / {cands[-1][1]} ({cands[-1][2]})", file=sys.stderr)
+          ')"
+          rm -f ios_sim_portrait.png ios_sim.log
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$SIM_APP"
+          LAUNCH_OUT="$(xcrun simctl launch "$UDID" com.rizkybayuu.zuluxer)"
+          echo "Launch output: $LAUNCH_OUT"
+          PID="$(echo "$LAUNCH_OUT" | awk '{print $2}')"
+          sleep 6
+          echo "=== Checking process & crash reports ==="
+          xcrun simctl spawn "$UDID" launchctl list | grep -i zuluxer || true
+          ps -p "$PID" -o pid,comm,state || { echo "FAIL: ZuLuxer PID $PID exited early"; exit 1; }
+          if ls ~/Library/Logs/DiagnosticReports/*ZuLuxer* >/dev/null 2>&1; then
+            echo "FAIL: Crash report found!"
+            ls -la ~/Library/Logs/DiagnosticReports/*ZuLuxer*
+            exit 1
+          fi
+          xcrun simctl io "$UDID" screenshot ios_sim_portrait.png
+          file ios_sim_portrait.png
+          ls -lh ios_sim_portrait.png
+          xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "ZuLuxer"' > ios_sim.log 2>&1 || true
+          tail -n 60 ios_sim.log || true
+          xcrun simctl shutdown "$UDID" || true
+
+      - name: Upload iOS Simulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZuLuxer-iOS-Sim-Evidence
+          path: |
+            ios_sim_portrait.png
+            ios_sim.log
+
+      - name: Upload iOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZuLuxer-iOS-arm64
+          path: compat/ios/build/ZuLuxer-*-ios-arm64-64bit.ipa

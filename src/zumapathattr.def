@@ -1,0 +1,4 @@
+LIBRARY zumapathattr.dll
+EXPORTS
+    ZPA_IsActive
+    ZTP_IsActive

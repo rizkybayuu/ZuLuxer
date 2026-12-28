@@ -1,0 +1,269 @@
+stages:
+  - build
+  - sign
+  - verify
+
+# Official SignPath Foundation code-signing component (activates once SIGNPATH_ORGANIZATION_ID and SIGNPATH_API_TOKEN are set)
+include:
+  - component: gitlab.com/signpath/components/submit-signing-request@1.0.0
+    rules:
+      - if: '$SIGNPATH_ORGANIZATION_ID && $SIGNPATH_API_TOKEN'
+    inputs:
+      stage: sign
+      job_name: sign_windows_signpath
+      organization_id: '$SIGNPATH_ORGANIZATION_ID'
+      project_slug: 'zuluxer'
+      signing_policy_slug: 'release-signing'
+      gitlab_artifact_job_name: 'build_windows'
+      gitlab_artifact_path: 'dist/windows/ZuLuxer.exe'
+      output_artifact_path: 'dist/windows-signed/ZuLuxer.exe'
+      api_token_var_name: 'SIGNPATH_API_TOKEN'
+
+build_windows:
+  stage: build
+  image: fedora:41
+  rules:
+    - if: '$CI_COMMIT_TAG'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+  script:
+    - |
+      dnf install -y --setopt=install_weak_deps=False \
+        gcc cmake make zlib-devel python3 \
+        mingw32-gcc mingw32-zlib-static mingw32-winpthreads-static
+    - mkdir -p .ci_host dist/windows
+    - gcc -O2 -s -Wall -Wextra -Werror builder/zc_zdll_pack.c -lz -o .ci_host/zc_zdll_pack
+    - |
+      cmake -S . -B .ci_build_win32 \
+        -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw32.cmake \
+        -DZC_HOST_ZDLL_PACK="$PWD/.ci_host/zc_zdll_pack"
+    - cmake --build .ci_build_win32 --parallel
+    - test -f ZuLuxer.exe
+    - |
+      python3 - ZuLuxer.exe bin/modules/*.dll <<'PYEOF'
+      import glob, struct, sys
+
+      ALLOWED = {
+          "kernel32.dll", "user32.dll", "gdi32.dll", "comctl32.dll",
+          "shell32.dll", "ole32.dll", "advapi32.dll", "wininet.dll", "winhttp.dll",
+          "msvcrt.dll", "version.dll", "winmm.dll", "comdlg32.dll",
+          "ws2_32.dll", "imm32.dll", "shlwapi.dll", "oleaut32.dll",
+          "msimg32.dll", "psapi.dll", "dbghelp.dll", "bcrypt.dll",
+          "crypt32.dll", "ddraw.dll", "dsound.dll", "dinput8.dll",
+          "d3d9.dll", "opengl32.dll",
+      }
+
+      def rva_to_off(sections, rva):
+          for vaddr, vsize, rptr, rsize in sections:
+              span = max(vsize, rsize)
+              if vaddr <= rva < vaddr + span:
+                  off = rva - vaddr + rptr
+                  return off
+          return None
+
+      def read_cstr(data, off):
+          if off is None or off < 0 or off >= len(data):
+              return ""
+          end = data.find(b"\x00", off)
+          if end < 0:
+              end = len(data)
+          return data[off:end].decode("ascii", errors="replace")
+
+      files = []
+      for arg in sys.argv[1:]:
+          matched = sorted(glob.glob(arg))
+          files.extend(matched if matched else [arg])
+
+      failed = False
+      for path in files:
+          with open(path, "rb") as f:
+              data = f.read()
+          if len(data) < 0x40 or data[:2] != b"MZ":
+              print(f"FAIL {path}: invalid DOS header")
+              failed = True
+              continue
+          e_lfanew = struct.unpack_from("<I", data, 0x3C)[0]
+          if e_lfanew + 0x18 > len(data) or data[e_lfanew:e_lfanew + 4] != b"PE\x00\x00":
+              print(f"FAIL {path}: invalid PE header")
+              failed = True
+              continue
+          num_sec = struct.unpack_from("<H", data, e_lfanew + 6)[0]
+          opt_sz = struct.unpack_from("<H", data, e_lfanew + 20)[0]
+          opt_off = e_lfanew + 24
+          magic = struct.unpack_from("<H", data, opt_off)[0]
+          if magic not in (0x10B, 0x20B):
+              print(f"FAIL {path}: unsupported PE magic {magic:#x}")
+              failed = True
+              continue
+          dd_off = opt_off + (96 if magic == 0x10B else 112)
+          imp_rva, imp_sz = struct.unpack_from("<II", data, dd_off + 8)
+          sec_off = opt_off + opt_sz
+          sections = []
+          for i in range(num_sec):
+              base = sec_off + i * 40
+              vsize, vaddr, rsize, rptr = struct.unpack_from("<IIII", data, base + 8)
+              sections.append((vaddr, vsize, rptr, rsize))
+          imp_off = rva_to_off(sections, imp_rva) if imp_rva else None
+          if imp_off is None:
+              print(f"FAIL {path}: missing import directory")
+              failed = True
+              continue
+          imports = []
+          pos = imp_off
+          while pos + 20 <= len(data):
+              orig_ft, ts, fwd, name_rva, ft = struct.unpack_from("<IIIII", data, pos)
+              if orig_ft == 0 and name_rva == 0 and ft == 0:
+                  break
+              dll_name = read_cstr(data, rva_to_off(sections, name_rva)).lower()
+              if dll_name:
+                  imports.append(dll_name)
+              pos += 20
+          if not imports:
+              print(f"FAIL {path}: zero PE imports")
+              failed = True
+              continue
+          bad = [d for d in imports if d not in ALLOWED]
+          if bad:
+              print(f"FAIL {path}: disallowed non-system DLL imports: {bad} (all={imports})")
+              failed = True
+          else:
+              print(f"PASS {path}: {len(imports)} system imports ({', '.join(imports)})")
+
+      if failed:
+          sys.exit(1)
+      PYEOF
+    - cp -f ZuLuxer.exe dist/windows/ZuLuxer.exe
+    - (cd dist/windows && sha256sum ZuLuxer.exe > SHA256SUMS-windows.txt)
+  artifacts:
+    expire_in: 14 days
+    paths:
+      - dist/windows/
+      - bin/modules/
+
+build_linux:
+  stage: build
+  image: ubuntu:24.04
+  needs:
+    - job: build_windows
+      artifacts: true
+  rules:
+    - if: '$CI_COMMIT_TAG'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+  script:
+    - |
+      export DEBIAN_FRONTEND=noninteractive
+      apt-get update && apt-get install -y --no-install-recommends \
+        build-essential cmake pkg-config ca-certificates curl squashfs-tools file \
+        libsdl2-dev libgles2-mesa-dev libfreetype6-dev libjpeg-dev libpng-dev \
+        zlib1g-dev libgif-dev libwebp-dev libopenmpt0 python3
+    - bash compat/linux/build_linux.sh --appimage
+    - mkdir -p dist/linux
+    - cp -f compat/linux/build/ZuLuxer.AppImage dist/linux/ZuLuxer.AppImage
+    - chmod 0755 dist/linux/ZuLuxer.AppImage
+  artifacts:
+    expire_in: 14 days
+    paths:
+      - dist/linux/
+
+sign_linux:
+  stage: sign
+  image: alpine:3.20
+  needs:
+    - job: build_linux
+      artifacts: true
+  id_tokens:
+    SIGSTORE_ID_TOKEN:
+      aud: sigstore
+  rules:
+    - if: '$CI_COMMIT_TAG'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+  script:
+    - apk add --no-cache bash coreutils gnupg cosign
+    - |
+      if [ -n "${GPG_PRIVATE_KEY:-}" ]; then
+        printf '%s' "$GPG_PRIVATE_KEY" | base64 -d | gpg --batch --import
+      fi
+    - bash compat/linux/sign_linux_artifacts.sh dist/linux
+  artifacts:
+    expire_in: 30 days
+    paths:
+      - dist/linux/
+
+build_android:
+  stage: build
+  image: ubuntu:24.04
+  needs:
+    - job: build_windows
+      artifacts: true
+  rules:
+    - if: '$ANDROID_KEYSTORE_B64 && $ANDROID_PREBUILT_BUNDLE_URL'
+  script:
+    - |
+      export DEBIAN_FRONTEND=noninteractive
+      apt-get update && apt-get install -y --no-install-recommends \
+        bash ca-certificates clang curl binutils openjdk-17-jdk-headless \
+        python3 python3-pil unzip
+    - mkdir -p /opt/android-cross/cmdline-tools /opt/android-cross/prebuilt /opt/android-cross/ndk
+    - |
+      curl -fsSL "$ANDROID_PREBUILT_BUNDLE_URL" -o /tmp/android-prebuilt.tar.gz
+      tar -xzf /tmp/android-prebuilt.tar.gz -C /opt/android-cross/prebuilt
+    - |
+      curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
+      unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools_unpack
+      mv /tmp/cmdtools_unpack/cmdline-tools /opt/android-cross/cmdline-tools/latest
+      yes | /opt/android-cross/cmdline-tools/latest/bin/sdkmanager --sdk_root=/opt/android-cross \
+        "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" >/dev/null
+      ln -sfn /opt/android-cross/build-tools/35.0.0 /opt/android-cross/build-tools/android-15
+      ln -sfn /opt/android-cross/ndk/27.2.12479018 /opt/android-cross/ndk/android-ndk-r27c
+    - printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > /opt/android-cross/zuluxer-release.keystore
+    - |
+      ANDROID_CROSS_ROOT=/opt/android-cross \
+      ANDROID_JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
+      ANDROID_KEY_ALIAS="${ANDROID_KEY_ALIAS:-zuluxer}" \
+      ANDROID_KEY_PASS="${ANDROID_KEY_PASS:-zuluxer_rel_2026}" \
+      bash compat/android/build_android_pc.sh --no-zip
+    - mkdir -p dist/android
+    - cp -f compat/android/build/ZuLuxer.apk dist/android/ZuLuxer.apk
+    - /opt/android-cross/build-tools/android-15/apksigner verify --print-certs --verbose dist/android/ZuLuxer.apk
+    - (cd dist/android && sha256sum ZuLuxer.apk > SHA256SUMS-android.txt)
+  artifacts:
+    expire_in: 30 days
+    paths:
+      - dist/android/
+
+verify_artifacts:
+  stage: verify
+  image: alpine:3.20
+  needs:
+    - job: build_windows
+      artifacts: true
+    - job: sign_linux
+      artifacts: true
+    - job: sign_windows_signpath
+      artifacts: true
+      optional: true
+    - job: build_android
+      artifacts: true
+      optional: true
+  rules:
+    - if: '$CI_COMMIT_TAG'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+  script:
+    - apk add --no-cache bash coreutils cosign
+    - (cd dist/windows && sha256sum -c SHA256SUMS-windows.txt)
+    - (cd dist/linux && sha256sum -c SHA256SUMS.txt)
+    - |
+      if [ -f dist/windows-signed/ZuLuxer.exe ]; then
+        echo "[OK] Signed Windows binary present: $(stat -c%s dist/windows-signed/ZuLuxer.exe) bytes"
+      else
+        echo "[INFO] Unsigned Windows build only (configure SIGNPATH_ORGANIZATION_ID + SIGNPATH_API_TOKEN to activate SignPath signing)."
+      fi
+    - |
+      if [ -f dist/android/SHA256SUMS-android.txt ]; then
+        (cd dist/android && sha256sum -c SHA256SUMS-android.txt)
+      fi

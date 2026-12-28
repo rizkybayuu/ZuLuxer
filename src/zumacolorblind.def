@@ -1,0 +1,6 @@
+LIBRARY zumacolorblind
+EXPORTS
+    ZCB_IsActive
+    ZCB_SetEnabled
+    ZCB_IsEnabled
+    ZCB_PreloadAssets

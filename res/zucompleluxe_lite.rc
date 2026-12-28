@@ -1,0 +1,68 @@
+#include <windows.h>
+
+1 24 "res/app_lite.manifest"
+101 ICON "res/app_lite.ico"
+
+103 RCDATA "res/fonts/AtkinsonHyperlegible-Regular.ttf"
+104 RCDATA "res/fonts/AtkinsonHyperlegible-Bold.ttf"
+105 RCDATA "res/fonts/JetBrainsMono-Regular.ttf"
+106 RCDATA "res/fonts/JetBrainsMono-Bold.ttf"
+
+/* 17 Lite Sidecar DLL Modules (zlib packed) */
+2001 RCDATA ".build/packed_lite_modules/zumadllchecker.zdll"
+2004 RCDATA ".build/packed_lite_modules/zumaextracurve.zdll"
+2005 RCDATA ".build/packed_lite_modules/zumaextracolor.zdll"
+2006 RCDATA ".build/packed_lite_modules/zumacustommap.zdll"
+2007 RCDATA ".build/packed_lite_modules/zumacplxcredit.zdll"
+2008 RCDATA ".build/packed_lite_modules/zumatestingkit.zdll"
+2009 RCDATA ".build/packed_lite_modules/zumadisplay.zdll"
+2010 RCDATA ".build/packed_lite_modules/zumareshandler.zdll"
+2011 RCDATA ".build/packed_lite_modules/zumapriority.zdll"
+2012 RCDATA ".build/packed_lite_modules/zumapathattr.zdll"
+2014 RCDATA ".build/packed_lite_modules/zumablends.zdll"
+2016 RCDATA ".build/packed_lite_modules/zumaextraoption.zdll"
+2017 RCDATA ".build/packed_lite_modules/zumacolorblind.zdll"
+2018 RCDATA ".build/packed_lite_modules/zumaerrorreport.zdll"
+2019 RCDATA ".build/packed_lite_modules/zumaextraskin.zdll"
+2020 RCDATA ".build/packed_lite_modules/zumacustompath.zdll"
+2021 RCDATA ".build/packed_lite_modules/zumacolorramp.zdll"
+
+2100 RCDATA "assets/properties/layout.xml"
+
+/* Lite Media Assets */
+2216 RCDATA "assets/images/_baSymbol.jpg"
+2217 RCDATA "assets/images/_baDotSymbol.jpg"
+
+1 VERSIONINFO
+FILEVERSION 0,8,2,0
+PRODUCTVERSION 0,8,2,0
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x1L
+FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName", "Rizky Bayuu"
+            VALUE "FileDescription", "ZuCompleluxe Lite"
+            VALUE "FileVersion", "0.8.2.0"
+            VALUE "InternalName", "ZuCompleluxe Lite"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Rizky Bayuu. GPLv3 License."
+            VALUE "OriginalFilename", "ZuCompleluxe-lite.exe"
+            VALUE "ProductName", "ZuCompleluxe Lite"
+            VALUE "ProductVersion", "0.8.2.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END
+
+
+
+/* Adaptive Full-Game Assets - Lite Edition (generated into .build/fullgame_lite.rc) */
+#include "fullgame_lite.rc"

@@ -1,0 +1,4 @@
+LIBRARY zumaluxorport
+EXPORTS
+    ZLP_IsActive
+    ZLP_DrawDeferredHoleCovers
