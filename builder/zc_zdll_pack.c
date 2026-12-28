@@ -315,11 +315,11 @@ static int cmd_append_zip(const char *exe_path, int argc, char **argv) {
         uint16_t method = 0;
         const uint8_t *payload = fdata;
         size_t pay_len = fsz;
-        /* Use ZIP STORE (method 0) so the embedded overlay preserves low PE entropy.
-         * Outer release archives (.zip / .tar.gz) compress the package for distribution. */
-        (void)deflate_raw;
-        (void)comp;
-        (void)clen;
+        if (fsz > 0 && deflate_raw(fdata, fsz, &comp, &clen) && clen < fsz) {
+            method = 8;
+            payload = comp;
+            pay_len = clen;
+        }
 
         uint16_t nlen = (uint16_t)strlen(it->zip_name);
         uint8_t lfh[30];
