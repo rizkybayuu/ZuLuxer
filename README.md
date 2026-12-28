@@ -89,6 +89,15 @@ bash compat/android/build_android.sh
 
 ---
 
+## Credits
+
+- **Rizky Bayuu** — Project Lead, Software Developer, Reverse Engineer, Concept Designer & Level Designer
+- **Alex Zuma** — Level Designer
+- **MumboJumbo, LLC** — Original *Luxor* game & credits
+- **PopCap Games, Inc.** — Original *Zuma Deluxe* game & credits
+
+---
+
 ## License
 
 Licensed under the **GNU General Public License v3.0 (GPLv3)** with Section 7 Non-Commercial Runtime Interoperability Exception. See [LICENSE.md](LICENSE.md).
