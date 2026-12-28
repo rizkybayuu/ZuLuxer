@@ -63,7 +63,7 @@ static void zdc_log_f(const char *fmt, ...)
 #endif
 
 #ifndef ZUCOMPLELUXE_VERSION
-#define ZUCOMPLELUXE_VERSION "v0.8.2"
+#define ZUCOMPLELUXE_VERSION "v0.1"
 #endif
 
 #ifndef TARGET_W
@@ -1124,9 +1124,9 @@ static Clay_RenderCommandArray ZDC_BuildClayLayout(int clientW, int clientH, boo
     static char s_patchBuf[64];
     static char s_resStr[48];
 #ifdef ZUCOMPLELUXE_LITE
-    snprintf(s_patchBuf, sizeof(s_patchBuf), "ZuCompleluxe %s Lite", ZUCOMPLELUXE_VERSION);
+    snprintf(s_patchBuf, sizeof(s_patchBuf), "ZuLuxer %s Lite", ZUCOMPLELUXE_VERSION);
 #else
-    snprintf(s_patchBuf, sizeof(s_patchBuf), "ZuCompleluxe %s", ZUCOMPLELUXE_VERSION);
+    snprintf(s_patchBuf, sizeof(s_patchBuf), "ZuLuxer %s", ZUCOMPLELUXE_VERSION);
 #endif
     snprintf(s_resStr, sizeof(s_resStr), "%d x %d", g_res.w, g_res.h);
 
@@ -2226,9 +2226,9 @@ __declspec(dllexport) int __cdecl ZDC_RunChecker(void) {
         dwExStyle,
         wc.lpszClassName,
 #ifdef ZUCOMPLELUXE_LITE
-        "ZuCompleluxe " ZUCOMPLELUXE_VERSION " Lite - Module & Dependency Checker",
+        "ZuLuxer " ZUCOMPLELUXE_VERSION " Lite - Module & Dependency Checker",
 #else
-        "ZuCompleluxe " ZUCOMPLELUXE_VERSION " - Module & Dependency Checker",
+        "ZuLuxer " ZUCOMPLELUXE_VERSION " - Module & Dependency Checker",
 #endif
         dwStyle | WS_VISIBLE,
         posX, posY, winW, winH,

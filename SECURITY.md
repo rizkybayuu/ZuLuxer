@@ -1,36 +1,32 @@
-# Security & Code Signing Policy (`ZuCompleluxe`)
+# Security & Code Signing Policy (`ZuLuxer`)
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+## Code Signing Status
 
-## Code Signing Policy
+> **Note:** SignPath Foundation HSM Authenticode signing is **not yet active** for `ZuLuxer`. Windows release binaries are currently unsigned and accompanied by SHA-256 checksums for integrity verification.
 
-### Scope of Signed Artifacts
+### Scope of Release Artifacts
 
-Official release binaries built from [`https://gitlab.com/rizkybayuu/ZuCompleluxe`](https://gitlab.com/rizkybayuu/ZuCompleluxe) cover all three supported platforms:
+Official release binaries are built from [`https://github.com/rizkybayuu/ZuLuxer`](https://github.com/rizkybayuu/ZuLuxer) and mirrored at [`https://gitlab.com/rizkybayuu/ZuLuxer`](https://gitlab.com/rizkybayuu/ZuLuxer):
 
-| Platform | Signed Artifact(s) | Signing Authority / Mechanism | Certificate / Verification Details |
-| :--- | :--- | :--- | :--- |
-| **Windows** (x86 / x64) | `ZuCompleluxe.exe` (standalone installer/patcher with 18 embedded clean-room sidecar DLLs) | **SignPath Foundation** (HSM Authenticode via automated GitLab CI) | Subject / Issuer: `SignPath Foundation`; helper runtime binaries embedded inside compressed `.zdll` resources are built in the same pipeline from clean-room C99 sources. |
-| **Linux** (`x86_64`) | `ZuCompleluxe.AppImage`, `SHA256SUMS.txt` | **Sigstore `cosign`** (keyless GitLab CI OIDC `.sigstore.json`) + **GPG2** detached signature (`.asc`) | Verified against `https://gitlab.com/rizkybayuu/ZuCompleluxe` OIDC identity and `SHA256SUMS.txt`. |
-| **Android** (`arm64-v8a`, `x86_64`) | `ZuCompleluxe.apk` (`com.rizkybayuu.zucompleluxe`) | **APK Signature Scheme v2 + v3** (v1 JAR signing disabled) | Signer DN: `CN=Rizky Bayuu, OU=ZuCompleluxe, O=ZuCompleluxe, C=ID`<br>SHA-256 Digest: `2B:00:87:AF:6A:84:59:F2:CE:94:DB:34:8B:87:3E:05:BA:10:B5:E6:AE:AD:B2:CB:5F:A9:57:D3:61:85:41:73` |
+| Platform | Artifact(s) | Signing / Verification Status |
+| :--- | :--- | :--- |
+| **Windows** (`x86` / `x64`) | `ZuLuxer.exe` + 17 sidecar DLLs (`modules\*.dll`) | Currently unsigned (SignPath Foundation not yet active); verified via `SHA256SUMS.txt` |
+| **Linux** (`x86_64`) | `ZuLuxer.AppImage`, `ZuLuxer-v0.1-linux-x86_64-64bit.tar.gz` | `SHA256SUMS.txt` (GPG/Sigstore signing when configured in CI) |
+| **Android** (`arm64-v8a`, `x86_64`) | `ZuLuxer.apk` | APK Signature Scheme v2 + v3 + `SHA256SUMS.txt` |
+| **macOS** (`arm64` / `x86_64`) | `ZuLuxer-v0.1-macos-<arch>-64bit.tar.gz` (`ZuLuxer.app`) | Ad-hoc signed (`codesign --sign -`, not Apple Developer ID notarized) + `SHA256SUMS.txt` |
+| **iOS** (`arm64`) | `ZuLuxer-v0.1-ios-arm64-64bit.ipa` | Unsigned / ad-hoc sideload package + `SHA256SUMS.txt` |
 
 ### Build Provenance
 
-- Every signed binary is compiled exclusively from tagged commits or protected branches on automated **GitLab CI/CD** pipelines (`.gitlab-ci.yml`) directly from public source in this repository.
-- Artifacts are transferred directly from GitLab CI build jobs to SignPath HSM without manual local tampering or third-party uploaders.
-
-### Team Roles & Access Control
-
-- **Committer, Reviewer, Approver**: Rizky Bayuu (`@rizkybayuu`)
-- Repository signing tokens and release keystores are stored exclusively as **masked & protected GitLab CI/CD Variables** and never committed to source control.
+- Release artifacts are compiled from public source via automated **GitHub Actions** (`.github/workflows/ci.yml`) and **GitLab CI/CD** (`.gitlab-ci.yml`) pipelines.
+- Signing keys, API tokens, and keystores are stored exclusively in protected CI/CD secrets and never committed to the repository.
 
 ### Open-Source & Clean-Room Compliance
 
 - **License**: **GNU General Public License v3.0 (GPLv3)** with Section 7 Non-Commercial Runtime Interoperability Exception (see [`LICENSE.md`](LICENSE.md)).
-- **No Proprietary Third-Party Binaries**: Neither the repository nor any signed release contains retail commercial executables, `.pak` archives, audio tracks, or proprietary SDKs.
-- **No Credential Harvesting / Telemetry**: Binaries contain zero telemetry, zero advertising SDKs, and do not read external application credentials from Windows Credential Manager or system stores. Explicit user-supplied tokens (optional auto-update auth) are stored solely under the application's own entry.
-- **Permission Justification (Android)**: `MANAGE_EXTERNAL_STORAGE` is required strictly because the user must select their own external *Zuma Deluxe* folder (`Android/data` / shared storage) so the patcher can back up `bak/Zuma.exe`, stage sidecar `.dll` modules, and patch user-owned files non-destructively. Cleartext HTTP (`usesCleartextTraffic`) is disabled (`false`), and internal `ZumaRunnerActivity` is `exported="false"`.
+- **No Proprietary Third-Party Assets**: Neither the repository nor any release package contains retail *Zuma Deluxe* executables, *Luxor* `data.mjz` archives, or commercial media assets.
+- **No Telemetry / No Credential Harvesting**: Binaries contain zero telemetry, zero advertising SDKs, and do not harvest external credentials.
 
 ## Reporting a Vulnerability
 
-Please report security issues, false-positive AV/SmartScreen/Play Protect reports, or build integrity concerns via **GitLab Confidential Issues** on [`https://gitlab.com/rizkybayuu/ZuCompleluxe/-/issues`](https://gitlab.com/rizkybayuu/ZuCompleluxe/-/issues) (`This issue is confidential`).
+Please report security issues, false-positive antivirus reports, or build integrity concerns via **GitLab Confidential Issues** on [`https://gitlab.com/rizkybayuu/ZuLuxer/-/issues`](https://gitlab.com/rizkybayuu/ZuLuxer/-/issues) or **GitHub Security Advisories** on [`https://github.com/rizkybayuu/ZuLuxer/security`](https://github.com/rizkybayuu/ZuLuxer/security).

@@ -17,15 +17,15 @@ extern "C" {
 #define ZC_KOFI_URL "https://ko-fi.com/rizkybayuu_/tip"
 #define ZC_GITHUB_REPO_FULL_URL "https://github.com/rizkybayuu/ZuCompleluxe"
 #define ZC_GITHUB_REPO_LITE_URL "https://github.com/rizkybayuu/ZuCompleluxe-lite"
-#define ZC_GITHUB_API_FULL_URL  "https://api.github.com/repos/rizkybayuu/ZuCompleluxe/releases/latest"
-#define ZC_GITHUB_API_LITE_URL  "https://api.github.com/repos/rizkybayuu/ZuCompleluxe-lite/releases/latest"
+#define ZC_GITHUB_API_FULL_URL  "https://api.github.com/repos/rizkybayuu/ZuLuxer/releases/latest"
+#define ZC_GITHUB_API_LITE_URL  "https://api.github.com/repos/rizkybayuu/ZuLuxer/releases/latest"
 
-#define ZC_GITLAB_REPO_FULL_URL "https://gitlab.com/rizkybayuu/ZuCompleluxe"
-#define ZC_GITLAB_REPO_LITE_URL "https://gitlab.com/rizkybayuu/ZuCompleluxe-lite"
-#define ZC_GITLAB_API_FULL_URL  "https://gitlab.com/api/v4/projects/rizkybayuu%2FZuCompleluxe/releases?per_page=1"
-#define ZC_GITLAB_API_LITE_URL  "https://gitlab.com/api/v4/projects/rizkybayuu%2FZuCompleluxe-lite/releases?per_page=1"
+#define ZC_GITLAB_REPO_FULL_URL "https://gitlab.com/rizkybayuu/ZuLuxer"
+#define ZC_GITLAB_REPO_LITE_URL "https://gitlab.com/rizkybayuu/ZuLuxer"
+#define ZC_GITLAB_API_FULL_URL  "https://gitlab.com/api/v4/projects/rizkybayuu%2FZuLuxer/releases?per_page=1"
+#define ZC_GITLAB_API_LITE_URL  "https://gitlab.com/api/v4/projects/rizkybayuu%2FZuLuxer/releases?per_page=1"
 
-#define ZC_APP_VERSION_STR "v0.8.2"
+#define ZC_APP_VERSION_STR "v0.1"
 
 typedef enum {
     ZC_PROVIDER_GITHUB = 0,
