@@ -6,7 +6,7 @@
       name="ZuLuxer"
       type="win32"
   />
-  <description>ZuCompleluxe</description>
+  <description>ZuLuxer</description>
   <dependency>
     <dependentAssembly>
       <assemblyIdentity

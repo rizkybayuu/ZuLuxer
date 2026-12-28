@@ -14,12 +14,12 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "CompanyName", "Rizky Bayuu\0"
-            VALUE "FileDescription", "ZuCompleluxe @ZC_MOD_NAME@ Module\0"
+            VALUE "FileDescription", "ZuLuxer @ZC_MOD_NAME@ Module\0"
             VALUE "FileVersion", "@PROJECT_VERSION@\0"
             VALUE "InternalName", "@ZC_MOD_NAME@.dll\0"
             VALUE "LegalCopyright", "Copyright (C) Rizky Bayuu\0"
             VALUE "OriginalFilename", "@ZC_MOD_NAME@.dll\0"
-            VALUE "ProductName", "ZuCompleluxe\0"
+            VALUE "ProductName", "ZuLuxer\0"
             VALUE "ProductVersion", "@PROJECT_VERSION@\0"
         END
     END
