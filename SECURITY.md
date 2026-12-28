@@ -12,7 +12,7 @@ Official release binaries are built from [`https://github.com/rizkybayuu/ZuLuxer
 | :--- | :--- | :--- |
 | **Windows** (`x86` / `x64`) | `ZuLuxer.exe` + 17 sidecar DLLs (`modules\*.dll`) | Currently unsigned (SignPath Foundation not yet active); verified via `SHA256SUMS.txt` |
 | **Linux** (`x86_64`) | `ZuLuxer.AppImage`, `ZuLuxer-v0.1-linux-x86_64-64bit.tar.gz` | `SHA256SUMS.txt` (GPG/Sigstore signing when configured in CI) |
-| **Android** (`arm64-v8a`, `x86_64`) | `ZuLuxer.apk` | APK Signature Scheme v2 + v3 + `SHA256SUMS.txt` |
+| **Android** (`arm64-v8a`, `x86_64`) | `ZuLuxer.apk` (`com.rizkybayuu.zuluxer`) | **APK Signature Scheme v2 + v3** (`v1` JAR signing disabled) — Signer DN: `CN=Rizky Bayuu, OU=ZuCompleluxe, O=ZuCompleluxe, C=ID`, SHA-256 Digest: `2B:00:87:AF:6A:84:59:F2:CE:94:DB:34:8B:87:3E:05:BA:10:B5:E6:AE:AD:B2:CB:5F:A9:57:D3:61:85:41:73` |
 | **macOS** (`arm64` / `x86_64`) | `ZuLuxer-v0.1-macos-<arch>-64bit.tar.gz` (`ZuLuxer.app`) | Ad-hoc signed (`codesign --sign -`, not Apple Developer ID notarized) + `SHA256SUMS.txt` |
 | **iOS** (`arm64`) | `ZuLuxer-v0.1-ios-arm64-64bit.ipa` | Unsigned / ad-hoc sideload package + `SHA256SUMS.txt` |
 

@@ -320,6 +320,7 @@ build_patcher_so_for_abi() {
         "$REPO_ROOT/src/app/zc_pe_stages_ext.c"
         "$REPO_ROOT/src/app/zc_pe_verifier.c"
         "$REPO_ROOT/src/app/zc_x86.c"
+        "$REPO_ROOT/src/app/zl_luxor_synth.c"
         "$SCRIPT_DIR/patcher/jni/zc_clay_gles.c"
         "$SCRIPT_DIR/patcher/jni/zc_patcher_clay_app.c"
         "$SCRIPT_DIR/patcher/jni/zuma_patcher_jni.c"
@@ -441,10 +442,12 @@ import os, shutil, sys
 
 src_dir, dst_dir, lite_flag = sys.argv[1], sys.argv[2], int(sys.argv[3])
 canonical_full = {
-    "zumadllchecker.dll", "zumacustommap.dll", "zumacplxcredit.dll",
-    "zumadisplay.dll", "zumareshandler.dll", "zumaextraoption.dll",
-    "zumacolorblind.dll", "zumaerrorreport.dll", "zumaluxorport.dll",
-    "zumaextraadv.dll", "zumaextracolor.dll",
+    "zumadllchecker.dll", "zumaextracolor.dll", "zumacustommap.dll",
+    "zumacplxcredit.dll", "zumatestingkit.dll", "zumadisplay.dll",
+    "zumareshandler.dll", "zumapriority.dll", "zumablends.dll",
+    "zumapathattr.dll", "zumaextraoption.dll", "zumacolorblind.dll",
+    "zumaerrorreport.dll", "zumaextraskin.dll", "zumacustompath.dll",
+    "zumaluxorport.dll", "zumaextraadv.dll",
 }
 lite_dlls = canonical_full
 os.makedirs(dst_dir, exist_ok=True)
@@ -462,7 +465,7 @@ for fn in sorted(os.listdir(src_dir)):
     shutil.copy2(os.path.join(src_dir, fn), os.path.join(dst_dir, fn))
     count += 1
 
-expected = 10
+expected = 17
 assert count == expected, f"Expected {expected} modules for lite={lite_flag}, staged {count} from {src_dir}"
 print(f"Staged {count} sidecar DLLs in assets/modules/")
 PYEOF
@@ -601,24 +604,24 @@ PYEOF
 }
 
 if [ "$DO_FULL" -eq 1 ]; then
-    build_patcher_apk "full" 0 "com.rizkybayuu.zucompleluxe" "ZuCompleluxe" \
-        "$REPO_ROOT/res/app.ico" "128x128" "ZuCompleluxe.apk"
+    build_patcher_apk "full" 0 "com.rizkybayuu.zuluxer" "ZuLuxer" \
+        "$REPO_ROOT/res/app.ico" "128x128" "ZuLuxer.apk"
     if [ "$DO_ZIP" -eq 1 ]; then
-        package_release_zip "ZuCompleluxe.apk" "ZuCompleluxe-${APP_VERSION}-android.zip"
+        package_release_zip "ZuLuxer.apk" "ZuLuxer-${APP_VERSION}-android.zip"
     fi
 fi
 
 if [ "$DO_LITE" -eq 1 ]; then
-    build_patcher_apk "lite" 1 "com.rizkybayuu.zucompleluxe.lite" "ZuCompleluxe Lite" \
-        "$REPO_ROOT/res/app_lite.ico" "256x256" "ZuCompleluxe-lite.apk"
+    build_patcher_apk "lite" 1 "com.rizkybayuu.zuluxer.lite" "ZuLuxer Lite" \
+        "$REPO_ROOT/res/app_lite.ico" "256x256" "ZuLuxer-lite.apk"
     if [ "$DO_ZIP" -eq 1 ]; then
-        package_release_zip "ZuCompleluxe-lite.apk" "ZuCompleluxe-lite-${APP_VERSION}-android.zip"
+        package_release_zip "ZuLuxer-lite.apk" "ZuLuxer-lite-${APP_VERSION}-android.zip"
     fi
 fi
 
 echo "=== [ASSERT] Verifying Unified 1-APK Anti-Dropper Architecture, Multi-ABI, DLL parity & Lite isolation ==="
 python3 - "$REPO_ROOT/bin/modules/zumareshandler.dll" "$DO_FULL" "$DO_LITE" \
-          "$BUILD_BASE/ZuCompleluxe.apk" "$BUILD_BASE/ZuCompleluxe-lite.apk" \
+          "$BUILD_BASE/ZuLuxer.apk" "$BUILD_BASE/ZuLuxer-lite.apk" \
           "$BUILD_TOOLS/aapt2" "$BUILD_TOOLS/apksigner" <<'PYEOF'
 import hashlib, subprocess, sys, zipfile
 
@@ -654,7 +657,7 @@ def check_apk(apk, is_lite):
             else:
                 assert f"lib/{abi}/libwebpdecoder.so" in names, f"{apk}: Full missing {abi} libwebpdecoder.so"
         dlls = sorted(n for n in names if n.startswith("assets/modules/") and n.lower().endswith(".dll"))
-        expected_dlls = 17 if is_lite else 21
+        expected_dlls = 17
         assert len(dlls) == expected_dlls, f"{apk}: expected {expected_dlls} DLLs, got {len(dlls)}"
         got_sha = hashlib.sha256(z.read("assets/modules/zumareshandler.dll")).hexdigest()
         assert got_sha == ref_sha, f"{apk}: stale zumareshandler.dll ({got_sha} != {ref_sha})"
