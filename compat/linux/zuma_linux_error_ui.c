@@ -18,7 +18,7 @@
 #define ZER_LINE_CAP    512
 
 #ifndef ZUCOMPLELUXE_VERSION
-#define ZUCOMPLELUXE_VERSION "v0.1.0.1"
+#define ZUCOMPLELUXE_VERSION "v0.1.1"
 #endif
 
 typedef struct {

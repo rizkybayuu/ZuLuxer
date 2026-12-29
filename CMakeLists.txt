@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(ZuLuxer
-    VERSION 0.1.0.1
+    VERSION 0.1.1
     DESCRIPTION "ZuLuxer - Zuma Deluxe to Zuma Luxor Enhanced Standalone Patcher"
     LANGUAGES C RC
 )
@@ -17,7 +17,7 @@ endif()
 option(ZUCOMPLELUXE_BUILD_SIDECARS "Build 32-bit sidecar DLL modules into bin/modules/" ON)
 set(ZUCOMPLELUXE_TARGET_W "640" CACHE STRING "Default custom viewport width")
 set(ZUCOMPLELUXE_TARGET_H "480" CACHE STRING "Default custom viewport height")
-set(ZUCOMPLELUXE_VERSION_STR "v0.1.0.1" CACHE STRING "Embedded sidecar version string")
+set(ZUCOMPLELUXE_VERSION_STR "v0.1.1" CACHE STRING "Embedded sidecar version string")
 
 include(cmake/sources.cmake)
 

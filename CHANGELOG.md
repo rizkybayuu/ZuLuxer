@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v0.1.1] - 2026-12-29
+
+### Fixed
+- **`zumaextraadv.dll` `Sexy::Font` Vtable Fix (`src/zumaextraadv.c`)**: Fixed `font_ascent()` (`vt[0x00]` -> `vt[0x04]`, `Font::GetAscent()`) and `font_height()` (`vt[0x04]` -> `vt[0x10]`, `Font::GetHeight()`), preventing `FONT_DIALOG` destruction, missing **Normal** / **Spiral Edition** Adventure Mode labels, and `R6025` crashes.
+- **CI/CD Speedup (`.github/workflows/ci.yml`)**: Switched macOS/iOS runners to `macos-15`, added `concurrency` cancellation, and added Homebrew caching.
+
 ## [v0.1.0.1] - 2026-12-29
 
 ### Fixed

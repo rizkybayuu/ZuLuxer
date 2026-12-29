@@ -723,7 +723,7 @@ static void install_user_desktop_shortcut(const char *dir_path, const char *app_
     }
 }
 
-#define ZULUXER_APP_VERSION "v0.1.0.1"
+#define ZULUXER_APP_VERSION "v0.1.1"
 
 static void *patch_worker_main(void *arg) {
     __atomic_add_fetch(&g_worker_busy, 1, __ATOMIC_ACQ_REL);
