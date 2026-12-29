@@ -1138,7 +1138,7 @@ bool zc_ui_init(HWND hwnd, bool is_lite) {
     g_ui_state.log_vis_lines = 8;
     auto_detect_zuma_dir();
 
-    zc_ui_log("ZuCompleluxe " ZC_APP_VERSION_STR " initialized.");
+    zc_ui_log("ZuLuxer " ZC_APP_VERSION_STR " initialized.");
     zc_ui_log_folder_inspection("STARTUP");
     if (g_ui_state.is_game_running) {
         char run_msg[128];
@@ -3508,7 +3508,7 @@ void zc_ui_render(HDC hdc) {
         if (sz_f.cx > 0) seg2_w = sz_f.cx + 18;
     }
 
-    const char *hdr_title_text = g_ui_state.is_lite ? "ZuCompleluxe Lite" : "ZuCompleluxe";
+    const char *hdr_title_text = "ZuLuxer";
     int hdr_title_w = 132;
     int hdr_title_h = 22;
     if (g_ui_state.font_title_bold) {
@@ -3840,7 +3840,7 @@ void zc_ui_render(HDC hdc) {
     // Subtitle (Unified General Identity)
     SelectObject(mem, g_ui_state.font_primary_regular);
     SetTextColor(mem, th->text_secondary);
-    const char *sub_text = "Zuma Deluxe Modding & Expansion Patcher";
+    const char *sub_text = "Zuma Deluxe + Luxor (data.mjz) -> Zuma Luxor Enhanced Patcher";
     DrawTextA(mem, sub_text, -1, &rc_hdr_sub, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
     // =========================================================================
