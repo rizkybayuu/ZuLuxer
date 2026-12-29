@@ -136,7 +136,7 @@ static void *ios_patch_worker(void *arg) {
     }
 
     zc_patcher_app_set_folder(dir_path);
-    zc_patcher_app_record_patched_version("v0.1");
+    zc_patcher_app_record_patched_version("v0.1.1");
     zc_patcher_app_set_status(1, "Ready - ZuLuxer patch is active");
     zc_patcher_app_set_busy(false, NULL);
     return NULL;

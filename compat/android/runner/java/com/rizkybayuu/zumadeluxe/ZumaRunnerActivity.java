@@ -81,7 +81,7 @@ import java.util.Map;
 public class ZumaRunnerActivity extends Activity implements SurfaceHolder.Callback {
     private static final int ZRES_MAGIC = 0x53455A52; /* 'RZES' little-endian */
     private static final int GAMEPLAY_MODULE_COUNT = 19;
-    private static final String ZUCOMPLELUXE_VERSION = "v0.1";
+    private static final String ZUCOMPLELUXE_VERSION = "v0.1.1";
     private static final String GITHUB_URL = "https://github.com/rizkybayuu";
     private static final String GITLAB_URL = "https://gitlab.com/rizkybayuu";
 
@@ -2488,8 +2488,8 @@ public class ZumaRunnerActivity extends Activity implements SurfaceHolder.Callba
         /* Group 1: Game & Patch Information (100% identical fields to Windows zumadllchecker.dll) */
         LinearLayout infoGroup = makeGroupCard("Game & Patch Information", dark, cardBgCol, borderCol, hdrCol);
         String patchDesc = (editionLite == 1)
-                ? ("ZuCompleluxe " + ZUCOMPLELUXE_VERSION + " Lite")
-                : ("ZuCompleluxe " + ZUCOMPLELUXE_VERSION);
+                ? ("ZuLuxer " + ZUCOMPLELUXE_VERSION + " Lite")
+                : ("ZuLuxer " + ZUCOMPLELUXE_VERSION);
         Runnable openDevGithub = new Runnable() {
             @Override
             public void run() {
@@ -2830,7 +2830,7 @@ public class ZumaRunnerActivity extends Activity implements SurfaceHolder.Callba
 
         String editionTag = (editionLite == 1)
                 ? ("Lite " + ZUCOMPLELUXE_VERSION)
-                : ("ZuCompleluxe " + ZUCOMPLELUXE_VERSION);
+                : ("ZuLuxer " + ZUCOMPLELUXE_VERSION);
         GradientDrawable edPillBg = new GradientDrawable();
         edPillBg.setShape(GradientDrawable.RECTANGLE);
         edPillBg.setCornerRadius(dp(this, 4));

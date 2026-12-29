@@ -1,6 +1,6 @@
 # macOS Native Shell (`compat/macos/`)
 
-Native macOS desktop host for **ZuLuxer v0.1** (converting legal **Zuma Deluxe** + **Luxor** `data/data.mjz` into **Zuma Luxor Enhanced** at native `640x480`), reusing `compat/common/`, `compat/native_runtime/`, and shared Clay/SDL2/OpenGL UI modules.
+Native macOS desktop host for **ZuLuxer v0.1.1** (converting legal **Zuma Deluxe** + **Luxor** `data/data.mjz` into **Zuma Luxor Enhanced** at native `640x480`), reusing `compat/common/`, `compat/native_runtime/`, and shared Clay/SDL2/OpenGL UI modules.
 
 ## Supported OS Range & Stack
 - **Architectures**: `arm64` (Apple Silicon), `x86_64` (Intel), or Universal (`arm64;x86_64`)

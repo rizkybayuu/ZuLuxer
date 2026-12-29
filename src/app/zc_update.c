@@ -136,7 +136,7 @@ static void zc_com_http_configure(IDispatch *pDisp, bool is_https, bool no_auto_
     VARIANT ua;
     VariantInit(&ua);
     ua.vt = VT_BSTR;
-    ua.bstrVal = zc_utf8_to_bstr("ZuCompleluxe-Updater/" ZC_APP_VERSION_STR);
+    ua.bstrVal = zc_utf8_to_bstr("ZuLuxer-Updater/" ZC_APP_VERSION_STR);
     if (ua.bstrVal) {
         zc_com_http_put_option(pDisp, 0 /* UserAgentString */, &ua);
         VariantClear(&ua);
@@ -2555,11 +2555,11 @@ static bool fetch_release_from_provider(zc_update_provider_t provider, bool is_l
         char headers[640];
         if (provider == ZC_PROVIDER_GITLAB) {
             snprintf(headers, sizeof(headers),
-                     "User-Agent: ZuCompleluxe-Updater/" ZC_APP_VERSION_STR "\r\n"
+                     "User-Agent: ZuLuxer-Updater/" ZC_APP_VERSION_STR "\r\n"
                      "Accept: application/json\r\n");
         } else {
             snprintf(headers, sizeof(headers),
-                     "User-Agent: ZuCompleluxe-Updater/" ZC_APP_VERSION_STR "\r\n"
+                     "User-Agent: ZuLuxer-Updater/" ZC_APP_VERSION_STR "\r\n"
                      "Accept: application/vnd.github.v3+json\r\n");
         }
 
