@@ -2295,7 +2295,7 @@ public class ZumaRunnerActivity extends Activity implements SurfaceHolder.Callba
                 ? "Lite " + ZUCOMPLELUXE_VERSION
                 : ZUCOMPLELUXE_VERSION;
         TextView title = new TextView(this);
-        title.setText(String.format(Locale.US, "ZuCompleluxe %s - Module & Dependency Checker", editionTag));
+        title.setText(String.format(Locale.US, "ZuLuxer %s - Module & Dependency Checker", editionTag));
         title.setTextColor(txtMainCol);
         title.setTextSize(15.0f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -3402,7 +3402,7 @@ public class ZumaRunnerActivity extends Activity implements SurfaceHolder.Callba
                                              String safeTitle, String safeReport,
                                              boolean[] outTruncated) throws java.io.UnsupportedEncodingException {
         final int maxUrlBytes = 7600;
-        String repo = (editionLite == 1) ? "ZuCompleluxe-lite" : "ZuCompleluxe";
+        String repo = "ZuLuxer";
         String issueTitle = "[Crash][" + ((editionLite == 1) ? "Lite " : "Full ")
                 + ZUCOMPLELUXE_VERSION + " Android] " + safeTitle;
         String baseUrl = isGitHub

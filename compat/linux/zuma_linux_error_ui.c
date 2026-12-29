@@ -284,10 +284,8 @@ static bool zer_open_issue_url(const char *title, const char *summary,
                                const char *report_text, int is_lite, bool is_github) {
     const size_t max_url_bytes = 7600u;
     const char *base_url = is_github
-        ? (is_lite ? "https://github.com/rizkybayuu/ZuCompleluxe-lite/issues/new"
-                   : "https://github.com/rizkybayuu/ZuCompleluxe/issues/new")
-        : (is_lite ? "https://gitlab.com/rizkybayuu/ZuCompleluxe-lite/-/issues/new"
-                   : "https://gitlab.com/rizkybayuu/ZuCompleluxe/-/issues/new");
+        ? "https://github.com/rizkybayuu/ZuLuxer/issues/new"
+        : "https://gitlab.com/rizkybayuu/ZuLuxer/-/issues/new";
     const char *q_prefix = is_github ? "?title=" : "?issue[title]=";
     const char *q_mid    = is_github ? "&body="  : "&issue[description]=";
     const char *ed_str = is_lite ? ("ZuLuxer Lite " ZUCOMPLELUXE_VERSION)

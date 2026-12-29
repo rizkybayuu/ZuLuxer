@@ -41,13 +41,13 @@
 #define IDT_ZER_COPIED      1
 
 #ifdef ZUCOMPLELUXE_LITE
-#define ZER_GITHUB_NEW_ISSUE_URL "https://github.com/rizkybayuu/ZuCompleluxe-lite/issues/new"
-#define ZER_GITLAB_NEW_ISSUE_URL "https://gitlab.com/rizkybayuu/ZuCompleluxe-lite/-/issues/new"
-#define ZER_EDITION_LABEL        "ZuCompleluxe Lite " ZUCOMPLELUXE_VERSION
+#define ZER_GITHUB_NEW_ISSUE_URL "https://github.com/rizkybayuu/ZuLuxer/issues/new"
+#define ZER_GITLAB_NEW_ISSUE_URL "https://gitlab.com/rizkybayuu/ZuLuxer/-/issues/new"
+#define ZER_EDITION_LABEL        "ZuLuxer Lite " ZUCOMPLELUXE_VERSION
 #else
-#define ZER_GITHUB_NEW_ISSUE_URL "https://github.com/rizkybayuu/ZuCompleluxe/issues/new"
-#define ZER_GITLAB_NEW_ISSUE_URL "https://gitlab.com/rizkybayuu/ZuCompleluxe/-/issues/new"
-#define ZER_EDITION_LABEL        "ZuCompleluxe " ZUCOMPLELUXE_VERSION
+#define ZER_GITHUB_NEW_ISSUE_URL "https://github.com/rizkybayuu/ZuLuxer/issues/new"
+#define ZER_GITLAB_NEW_ISSUE_URL "https://gitlab.com/rizkybayuu/ZuLuxer/-/issues/new"
+#define ZER_EDITION_LABEL        "ZuLuxer " ZUCOMPLELUXE_VERSION
 #endif
 
 enum {
