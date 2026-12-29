@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **`zumaextraadv.dll` `Sexy::Font` Vtable Fix (`src/zumaextraadv.c`)**: Fixed `font_ascent()` (`vt[0x00]` -> `vt[0x04]`, `Font::GetAscent()`) and `font_height()` (`vt[0x04]` -> `vt[0x10]`, `Font::GetHeight()`), preventing `FONT_DIALOG` destruction, missing **Normal** / **Spiral Edition** Adventure Mode labels, and `R6025` crashes.
-- **CI/CD Speedup (`.github/workflows/ci.yml`)**: Switched macOS/iOS runners to `macos-15`, added `concurrency` cancellation, and added Homebrew caching.
+- **Branding & Issue URL Cleanup (`src/zumaerrorreport.c`, `compat/linux/zuma_linux_error_ui.c`, `compat/android/runner/java/com/rizkybayuu/zumadeluxe/ZumaRunnerActivity.java`)**: Replaced remaining `ZuCompleluxe` labels and GitHub/GitLab issue URLs with `ZuLuxer` across Windows, Linux/macOS, and Android, plus fixed Windows 11 `0x800736B1` SxS manifests (`res/app*.manifest`).
+- **CI/CD Speedup & Windows Artifact Upload (`.github/workflows/ci.yml`)**: Switched macOS/iOS runners to `macos-26` (`timeout-minutes: 30`), added `concurrency` cancellation, Homebrew caching, and uploaded `ZuLuxer.exe` as `ZuLuxer-MinGW-x86`.
 
 ## [v0.1.0.1] - 2026-12-29
 

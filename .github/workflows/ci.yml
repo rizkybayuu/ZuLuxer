@@ -146,10 +146,16 @@ jobs:
           name: win32-sidecar-modules
           path: bin/modules/*.dll
 
+      - name: Upload built Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZuLuxer-MinGW-x86
+          path: ZuLuxer.exe
+
   build-macos:
     name: macOS - Cocoa/OpenGL App Bundle
-    runs-on: macos-15
-    timeout-minutes: 15
+    runs-on: macos-26
+    timeout-minutes: 30
     needs: build-and-verify
     steps:
       - name: Checkout repository
@@ -233,8 +239,8 @@ jobs:
 
   build-ios:
     name: iOS - UIKit/GLES2 IPA & Simulator (arm64)
-    runs-on: macos-15
-    timeout-minutes: 25
+    runs-on: macos-26
+    timeout-minutes: 30
     needs: [build-and-verify]
     steps:
       - name: Checkout repository
