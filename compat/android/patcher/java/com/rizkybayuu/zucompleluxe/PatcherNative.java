@@ -27,6 +27,7 @@ public final class PatcherNative {
 
     public static native void nativeSetPermissions(boolean allFiles, boolean installUnknown);
     public static native void nativeSetFolder(String dirPath);
+    public static native void nativeSetLuxorFolder(String dirPath);
     public static native void nativeApplyTextEdit(int targetId, String text);
     public static native String nativeGetAppName();
     public static native void nativeLog(String msg);

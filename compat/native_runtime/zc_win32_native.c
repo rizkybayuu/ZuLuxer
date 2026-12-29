@@ -23,6 +23,9 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <time.h>
+#if defined(__APPLE__)
+#include <sys/time.h>
+#endif
 #include <unistd.h>
 #if defined(__aarch64__)
 #include <arm_neon.h>
@@ -2262,8 +2265,19 @@ static uint32_t sh_ResetEvent(ZcWin32Native *s, ZcCpu *c, const uint32_t *a, uin
     return 1u;
 }
 
-static void compute_abs_deadline_ms(struct timespec *out, uint32_t ms) {
+static void zc_realtime_now(struct timespec *out) {
+#if defined(__APPLE__)
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    out->tv_sec = tv.tv_sec;
+    out->tv_nsec = (long)tv.tv_usec * 1000L;
+#else
     clock_gettime(CLOCK_REALTIME, out);
+#endif
+}
+
+static void compute_abs_deadline_ms(struct timespec *out, uint32_t ms) {
+    zc_realtime_now(out);
     out->tv_sec  += ms / 1000u;
     out->tv_nsec += (long)(ms % 1000u) * 1000000L;
     if (out->tv_nsec >= 1000000000L) {
@@ -3004,12 +3018,31 @@ static uint32_t sh_OutputDebugStringA(ZcWin32Native *s, ZcCpu *c, const uint32_t
 /* ---- File I/O ---- */
 static uint32_t create_file_common(ZcWin32Native *s, ZcCpu *c, const char *win_path, const uint32_t *a) {
     uint32_t access = a[1], disp = a[4];
-    const char *rel = strip_win_drive_prefix(win_path);
     char abs_path[1024];
-    int exists = zc_vfs_resolve_file(s->game_root, rel, abs_path, sizeof(abs_path));
-    if (!exists && !build_game_abs_path(s, win_path, abs_path, sizeof(abs_path))) {
-        set_last_error(s, c, 2u);
-        return 0xFFFFFFFFu;
+    int exists = 0;
+    int bypass_vfs = 0;
+    if (s->last_save_dialog_path[0] != '\0' && win_path && win_path[0] != '\0') {
+        char norm_wp[1024];
+        size_t wi = 0;
+        for (; win_path[wi] && wi + 1 < sizeof(norm_wp); ++wi) {
+            norm_wp[wi] = (win_path[wi] == '\\') ? '/' : win_path[wi];
+        }
+        norm_wp[wi] = '\0';
+        if (strcmp(norm_wp, s->last_save_dialog_path) == 0 ||
+            strcmp(win_path, s->last_save_dialog_path) == 0) {
+            snprintf(abs_path, sizeof(abs_path), "%s", s->last_save_dialog_path);
+            struct stat st;
+            exists = (stat(abs_path, &st) == 0);
+            bypass_vfs = 1;
+        }
+    }
+    if (!bypass_vfs) {
+        const char *rel = strip_win_drive_prefix(win_path);
+        exists = zc_vfs_resolve_file(s->game_root, rel, abs_path, sizeof(abs_path));
+        if (!exists && !build_game_abs_path(s, win_path, abs_path, sizeof(abs_path))) {
+            set_last_error(s, c, 2u);
+            return 0xFFFFFFFFu;
+        }
     }
 
     FILE *fp = NULL;
@@ -3049,7 +3082,7 @@ static uint32_t create_file_common(ZcWin32Native *s, ZcCpu *c, const char *win_p
         return 0xFFFFFFFFu;
     }
     set_last_error(s, c, exists && disp == 2u ? 183u : 0u);
-    return alloc_handle(s, ZC_NHK_FILE, fp, abs_path, 0, 0);
+    return alloc_handle(s, ZC_NHK_FILE, fp, abs_path, 0, bypass_vfs ? 1u : 0u);
 }
 static uint32_t sh_CreateFileA(ZcWin32Native *s, ZcCpu *c, const uint32_t *a, uint32_t r) {
     (void)r;
@@ -3701,10 +3734,18 @@ static uint32_t sh_ReturnInvalidHandle(ZcWin32Native *s, ZcCpu *c, const uint32_
 static uint32_t sh_CloseHandle(ZcWin32Native *s, ZcCpu *c, const uint32_t *a, uint32_t r) {
     (void)c; (void)r;
     uint32_t free_map_va = 0u;
+    int is_save_commit = 0;
+    char commit_path[1024] = "";
     pthread_mutex_lock(&s->api_mtx);
     ZcNativeHandleEntry *e = lookup_handle_nolock(a[0]);
     if (e) {
-        if (e->kind == ZC_NHK_FILE && e->fp) fclose(e->fp);
+        if (e->kind == ZC_NHK_FILE && e->fp) {
+            if (e->extra == 1u && s->last_save_dialog_path[0] != '\0') {
+                is_save_commit = 1;
+                snprintf(commit_path, sizeof(commit_path), "%s", s->last_save_dialog_path);
+            }
+            fclose(e->fp);
+        }
         else if (e->kind == ZC_NHK_MAPPING && e->val < ZC_MAX_NATIVE_MAPPINGS &&
                  s->mappings[e->val].in_use) {
             ZcNativeMappingEntry *m = &s->mappings[e->val];
@@ -3730,6 +3771,9 @@ static uint32_t sh_CloseHandle(ZcWin32Native *s, ZcCpu *c, const uint32_t *a, ui
     }
     pthread_mutex_unlock(&s->api_mtx);
     if (free_map_va) zc_win32_native_guest_free(s, free_map_va);
+    if (is_save_commit && commit_path[0] && s->save_dialog_cb.on_save_file_committed) {
+        s->save_dialog_cb.on_save_file_committed(commit_path, s->save_dialog_cb.user_data);
+    }
     return 1u;
 }
 static uint32_t sh_GetCurrentDirectoryA(ZcWin32Native *s, ZcCpu *c, const uint32_t *a, uint32_t r) {
@@ -7025,6 +7069,207 @@ static uint32_t sh_BASS_MusicGetAttribute(ZcWin32Native *s, ZcCpu *c, const uint
 }
 
 /* =========================================================================
+ * COMDLG32 Save File Dialog (kdialog / zenity)
+ * ========================================================================= */
+
+#if !defined(__ANDROID__) && !defined(__APPLE__)
+static int ci_contains_kde_nat(const char *s) {
+    if (!s) return 0;
+    for (; *s; ++s) {
+        if (tolower((unsigned char)s[0]) == 'k' &&
+            tolower((unsigned char)s[1]) == 'd' &&
+            tolower((unsigned char)s[2]) == 'e') {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int find_cmd_in_path_nat(const char *cmd, char *out, size_t cap) {
+    const char *path_env = getenv("PATH");
+    if (!path_env || !cmd || !cmd[0]) return 0;
+    const char *p = path_env;
+    while (*p) {
+        const char *sep = strchr(p, ':');
+        size_t len = sep ? (size_t)(sep - p) : strlen(p);
+        if (len > 0 && len + 1 + strlen(cmd) + 1 < cap) {
+            memcpy(out, p, len);
+            out[len] = '/';
+            strcpy(out + len + 1, cmd);
+            if (access(out, X_OK) == 0) return 1;
+        }
+        if (!sep) break;
+        p = sep + 1;
+    }
+    return 0;
+}
+
+static int run_save_picker_exec(int kind, const char *bin, const char *start_path,
+                                const char *title, char *out_path, size_t out_cap) {
+    int pfd[2];
+    if (pipe(pfd) != 0) return 0;
+    pid_t pid = fork();
+    if (pid < 0) {
+        close(pfd[0]);
+        close(pfd[1]);
+        return 0;
+    }
+    if (pid == 0) {
+        close(pfd[0]);
+        dup2(pfd[1], STDOUT_FILENO);
+        close(pfd[1]);
+        int devnull = open("/dev/null", O_WRONLY);
+        if (devnull >= 0) {
+            dup2(devnull, STDERR_FILENO);
+            close(devnull);
+        }
+        if (kind == 1) {
+            char *argv[] = {
+                (char *)bin,
+                (char *)"--getsavefilename",
+                (char *)start_path,
+                (char *)"JPEG Image (*.jpg *.jpeg)",
+                (char *)"--title",
+                (char *)title,
+                NULL
+            };
+            execv(bin, argv);
+        } else {
+            char fn_arg[1088];
+            char ttl_arg[320];
+            snprintf(fn_arg, sizeof(fn_arg), "--filename=%s", start_path);
+            snprintf(ttl_arg, sizeof(ttl_arg), "--title=%s", title);
+            char *argv[] = {
+                (char *)bin,
+                (char *)"--file-selection",
+                (char *)"--save",
+                (char *)"--confirm-overwrite",
+                fn_arg,
+                (char *)"--file-filter=JPEG images (*.jpg *.jpeg) | *.jpg *.jpeg",
+                ttl_arg,
+                NULL
+            };
+            execv(bin, argv);
+        }
+        _exit(127);
+    }
+    close(pfd[1]);
+    size_t pos = 0;
+    while (pos + 1 < out_cap) {
+        ssize_t nr = read(pfd[0], out_path + pos, out_cap - 1 - pos);
+        if (nr <= 0) break;
+        pos += (size_t)nr;
+    }
+    out_path[pos] = '\0';
+    close(pfd[0]);
+    int st = 0;
+    waitpid(pid, &st, 0);
+    while (pos > 0 && (out_path[pos - 1] == '\n' || out_path[pos - 1] == '\r')) {
+        out_path[--pos] = '\0';
+    }
+    return (WIFEXITED(st) && WEXITSTATUS(st) == 0 && pos > 0) ? 1 : 0;
+}
+#endif
+
+static uint32_t sh_GetSaveFileNameA(ZcWin32Native *s, ZcCpu *c, const uint32_t *a, uint32_t r) {
+    (void)c; (void)r;
+    uint32_t ofn_va = a[0];
+    if (!ofn_va || !va_ok(s, ofn_va, 76u)) return 0u;
+    uint32_t file_va  = n_rd32(s, ofn_va + 0x1Cu);
+    uint32_t max_file = n_rd32(s, ofn_va + 0x20u);
+    uint32_t init_va  = n_rd32(s, ofn_va + 0x2Cu);
+    uint32_t title_va = n_rd32(s, ofn_va + 0x30u);
+    uint32_t ext_va   = n_rd32(s, ofn_va + 0x3Cu);
+    if (!file_va || max_file < 16u || !va_ok(s, file_va, max_file)) return 0u;
+
+    char suggested[512] = "";
+    char init_dir[512] = "";
+    char title[256] = "Save File";
+    char defext[32] = "";
+    n_rd_cstr(s, file_va, suggested, sizeof(suggested));
+    if (init_va)  n_rd_cstr(s, init_va, init_dir, sizeof(init_dir));
+    if (title_va) {
+        n_rd_cstr(s, title_va, title, sizeof(title));
+        if (!title[0]) snprintf(title, sizeof(title), "Save File");
+    }
+    if (ext_va) n_rd_cstr(s, ext_va, defext, sizeof(defext));
+
+    char picked[1024] = "";
+    int used_host_cb = 0;
+    const char *test_override = getenv("ZC_TEST_SAVE_PATH");
+    if (test_override && test_override[0]) {
+        snprintf(picked, sizeof(picked), "%s", test_override);
+    } else {
+        const char *base_name = extract_basename_ptr(suggested[0] ? suggested : "trophy_card.jpg");
+        if (s->save_dialog_cb.on_save_file_dialog) {
+            int ok = s->save_dialog_cb.on_save_file_dialog(base_name, title, defext,
+                                                           picked, sizeof(picked),
+                                                           s->save_dialog_cb.user_data);
+            if (!ok || !picked[0]) return 0u;
+            used_host_cb = 1;
+        } else {
+#if !defined(__ANDROID__) && !defined(__APPLE__)
+            const char *home = getenv("HOME");
+            const char *start_dir = (home && home[0]) ? home : s->game_root;
+            char start_path[1024];
+            snprintf(start_path, sizeof(start_path), "%s/%s", start_dir ? start_dir : ".", base_name);
+
+            char kdialog_bin[1024] = "", zenity_bin[1024] = "";
+            int has_kd = find_cmd_in_path_nat("kdialog", kdialog_bin, sizeof(kdialog_bin));
+            int has_zn = find_cmd_in_path_nat("zenity", zenity_bin, sizeof(zenity_bin));
+            const char *de = getenv("XDG_CURRENT_DESKTOP");
+            int prefer_kde = ci_contains_kde_nat(de);
+
+            int kinds[2] = { 0, 0 };
+            const char *bins[2] = { NULL, NULL };
+            int nc = 0;
+            if (prefer_kde) {
+                if (has_kd) { kinds[nc] = 1; bins[nc++] = kdialog_bin; }
+                if (has_zn) { kinds[nc] = 2; bins[nc++] = zenity_bin; }
+            } else {
+                if (has_zn) { kinds[nc] = 2; bins[nc++] = zenity_bin; }
+                if (has_kd) { kinds[nc] = 1; bins[nc++] = kdialog_bin; }
+            }
+            if (nc == 0) {
+                snprintf(picked, sizeof(picked), "%s/userdata/%s", s->game_root ? s->game_root : ".", base_name);
+            } else {
+                int got = 0;
+                for (int i = 0; i < nc; ++i) {
+                    if (run_save_picker_exec(kinds[i], bins[i], start_path, title, picked, sizeof(picked))) {
+                        got = 1;
+                        break;
+                    }
+                    /* Clean cancel on the preferred picker: stop rather than popping a second dialog */
+                    break;
+                }
+                if (!got) return 0u;
+            }
+#else
+            snprintf(picked, sizeof(picked), "%s/userdata/%s", s->game_root ? s->game_root : ".", base_name);
+#endif
+        }
+    }
+
+    size_t plen = strlen(picked);
+    if (!used_host_cb && (strcasecmp(defext, "jpg") == 0 || strcasecmp(defext, "jpeg") == 0)) {
+        int has_jpg = (plen >= 4 && strcasecmp(picked + plen - 4, ".jpg") == 0) ||
+                      (plen >= 5 && strcasecmp(picked + plen - 5, ".jpeg") == 0);
+        if (!has_jpg && plen + 5 < sizeof(picked)) {
+            strcat(picked, ".jpg");
+            plen += 4;
+        }
+    }
+
+    snprintf(s->last_save_dialog_path, sizeof(s->last_save_dialog_path), "%s", picked);
+    size_t copy_n = plen;
+    if (copy_n >= (size_t)max_file) copy_n = (size_t)max_file - 1u;
+    memcpy(s->arena.base + file_va, picked, copy_n);
+    s->arena.base[file_va + copy_n] = '\0';
+    ZC_LOGI(TAG, "GetSaveFileNameA -> \"%s\"", s->last_save_dialog_path);
+    return 1u;
+}
+
+/* =========================================================================
  * COM Objects & API Registry
  * ========================================================================= */
 
@@ -7650,6 +7895,7 @@ static void register_known_apis(ZcWin32Native *s) {
     register_stub(s, "OLEAUT32.DLL", "VariantClear", 9, 1, sh_VariantClear);
     register_stub(s, "SHELL32.DLL", "ShellExecuteA", 0, 6, sh_ShellExecuteA);
     register_stub(s, "SHELL32.DLL", "ShellExecuteW", 0, 6, sh_ShellExecuteW);
+    register_stub(s, "COMDLG32.DLL", "GetSaveFileNameA", 0, 1, sh_GetSaveFileNameA);
     register_stub(s, "ZUMARES.DLL", "DoMessage", 0, 2, sh_ZumaRes_DoMessage);
     register_stub(s, "WSOCK32.DLL", "WSAStartup", 115, 2, sh_WSAStartup);
     register_stub(s, "WSOCK32.DLL", "WSACleanup", 116, 0, sh_ReturnZero);
@@ -7915,6 +8161,12 @@ void zc_win32_native_set_audio_callbacks(ZcWin32Native *s, const ZcNativeAudioCa
     if (!s) return;
     if (cb) s->audio_cb = *cb;
     else memset(&s->audio_cb, 0, sizeof(s->audio_cb));
+}
+
+void zc_win32_native_set_save_dialog_callbacks(ZcWin32Native *s, const ZcNativeSaveDialogCallbacks *cb) {
+    if (!s) return;
+    if (cb) s->save_dialog_cb = *cb;
+    else memset(&s->save_dialog_cb, 0, sizeof(s->save_dialog_cb));
 }
 
 void zc_win32_native_set_dll_hook(ZcWin32Native *s, ZcNativeDllLoadHookFn hook) {
@@ -8232,7 +8484,7 @@ int zc_win32_native_wait_copy_framebuffer(ZcWin32Native *s, uint32_t *out_rgba, 
     pthread_mutex_lock(&s->fb_mtx);
     if (s->frames_presented == last_frame_id && !s->shutting_down && timeout_ms > 0u) {
         struct timespec ts;
-        clock_gettime(CLOCK_REALTIME, &ts);
+        zc_realtime_now(&ts);
         ts.tv_sec += (time_t)(timeout_ms / 1000u);
         ts.tv_nsec += (long)(timeout_ms % 1000u) * 1000000L;
         if (ts.tv_nsec >= 1000000000L) {
@@ -8261,7 +8513,7 @@ int zc_win32_native_wait_frame(ZcWin32Native *s, uint64_t last_frame_id, uint32_
     pthread_mutex_lock(&s->fb_mtx);
     if (s->frames_presented == last_frame_id && !s->shutting_down && timeout_ms > 0u) {
         struct timespec ts;
-        clock_gettime(CLOCK_REALTIME, &ts);
+        zc_realtime_now(&ts);
         ts.tv_sec += (time_t)(timeout_ms / 1000u);
         ts.tv_nsec += (long)(timeout_ms % 1000u) * 1000000L;
         if (ts.tv_nsec >= 1000000000L) {

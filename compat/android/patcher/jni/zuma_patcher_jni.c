@@ -1,6 +1,7 @@
 #include "zc_patcher_clay_app.h"
 #include "zc_clay_gles.h"
 #include "../../../common/zc_android_pe_patcher.h"
+#include "zl_luxor_synth.h"
 #include "../../../common/zc_edition_caps.h"
 #include "../../../common/zc_ico_extract.h"
 #include "../../../native_runtime/zc_aot_compiler.h"
@@ -51,7 +52,8 @@ static void call_void_activity_method(const char *name) {
     if (attached) (*s_jvm)->DetachCurrentThread(s_jvm);
 }
 
-static void cb_browse_folder(void)      { call_void_activity_method("onNativeBrowseFolder"); }
+static void cb_browse_folder(void)       { call_void_activity_method("onNativeBrowseFolder"); }
+static void cb_browse_luxor_folder(void) { call_void_activity_method("onNativeBrowseLuxorFolder"); }
 static void cb_start_patch(void)        { call_void_activity_method("onNativeStartPatch"); }
 static void cb_start_restore(void)      { call_void_activity_method("onNativeStartRestore"); }
 static void cb_launch_game(void)        { call_void_activity_method("onNativeLaunchGame"); }
@@ -225,6 +227,7 @@ Java_com_rizkybayuu_zucompleluxe_PatcherNative_nativeInitApp(
 
     zc_patcher_host_cbs_t cbs = {
         .on_browse_folder        = cb_browse_folder,
+        .on_browse_luxor_folder  = cb_browse_luxor_folder,
         .on_request_text_edit    = cb_request_text_edit,
         .on_start_patch          = cb_start_patch,
         .on_start_restore        = cb_start_restore,
@@ -367,6 +370,17 @@ Java_com_rizkybayuu_zucompleluxe_PatcherNative_nativeSetFolder(JNIEnv *env, jcla
 }
 
 JNIEXPORT void JNICALL
+Java_com_rizkybayuu_zucompleluxe_PatcherNative_nativeSetLuxorFolder(JNIEnv *env, jclass cls, jstring j_dir) {
+    (void)cls;
+    if (!j_dir) return;
+    const char *dir = (*env)->GetStringUTFChars(env, j_dir, NULL);
+    if (dir) {
+        zc_patcher_app_set_luxor_folder(dir);
+        (*env)->ReleaseStringUTFChars(env, j_dir, dir);
+    }
+}
+
+JNIEXPORT void JNICALL
 Java_com_rizkybayuu_zucompleluxe_PatcherNative_nativeApplyTextEdit(
     JNIEnv *env, jclass cls, jint target_id, jstring j_text) {
     (void)cls;
@@ -426,8 +440,18 @@ Java_com_rizkybayuu_zucompleluxe_PatcherNative_nativeRunPePatchAndExtractIcon(
         .comp_checked = comp_checked,
         .logger = native_pe_logger
     };
+    char luxor_dir[512] = {0};
+    zc_patcher_app_get_luxor_folder(luxor_dir, sizeof(luxor_dir));
+    zl_luxor_synth_restore(dir_path, native_pe_logger);
     zc_android_patch_result_t res;
     bool ok = zc_android_patch_game(&opts, &res);
+    if (ok) {
+        if (!zl_luxor_synth_apply(dir_path, luxor_dir, native_pe_logger)) {
+            ok = false;
+            snprintf(res.message, sizeof(res.message), "Luxor asset synthesis failed (data.mjz).");
+            zc_patcher_app_log("[ERROR] Luxor asset synthesis failed (check Luxor folder / data.mjz).");
+        }
+    }
     jstring ret = NULL;
 
     if (ok && out_png) {
@@ -638,6 +662,7 @@ Java_com_rizkybayuu_zucompleluxe_PatcherNative_nativeRunRestore(JNIEnv *env, jcl
     zc_patcher_app_get_patch_params(dir_path, sizeof(dir_path), NULL, NULL, NULL, NULL, NULL, NULL);
     zc_patcher_app_set_busy(true, "Restoring original Zuma.exe...");
     char err[256] = {0};
+    zl_luxor_synth_restore(dir_path, native_pe_logger);
     bool ok = zc_android_restore_game(dir_path, native_pe_logger, err, sizeof(err));
     zc_patcher_app_set_status(ok ? 2 : 3,
                               ok ? "Original Zuma.exe restored" : (err[0] ? err : "Restore failed"));

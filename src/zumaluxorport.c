@@ -784,9 +784,10 @@ static int __fastcall Hook_CurveMgrDoPathSparkles(void *cm, void *edx_unused, in
     }
 
     uint8_t *cmb = (uint8_t *)cm;
+    uint32_t wb = zuma_abi_widget_bias();
     void *board = *(void **)(cmb + 0x08u);
-    void *sparkle_mgr = board ? *(void **)((uint8_t *)board + 0x7Cu) : NULL;
-    void *sound_mgr   = board ? *(void **)((uint8_t *)board + 0x80u) : NULL;
+    void *sparkle_mgr = board ? *(void **)((uint8_t *)board + 0x7Cu + wb) : NULL;
+    void *sound_mgr   = board ? *(void **)((uint8_t *)board + 0x80u + wb) : NULL;
     void *hole_mgr    = *(void **)(cmb + 0x18u);
     int curve_idx     = *(int *)(cmb + 0x1Cu);
     /* Caller 0x42839e (Intro): startWP == 0, playSound == 1.
@@ -997,8 +998,24 @@ static int zlp_decode_holemgr_draw(const uint8_t *fn) {
         return 0;
     }
     g_zlp.fn_draw_anim_bg = (ZLP_HoleMgrDrawAnimBgFn)e8_targets[0];
-    g_zlp.fn_set_colorize = (ZLP_SetBoolFn)e8_targets[3];
-    g_zlp.fn_set_drawmode = (ZLP_SetBoolFn)e8_targets[4];
+    /* Detect SetDrawMode (writes dword [ecx+0x44]: 89 41 44) vs SetColorizeImages (writes byte [ecx+0x48]: 88 41 48) */
+    int e3_is_drawmode = 0;
+    if (e8_targets[3]) {
+        const uint8_t *c3 = (const uint8_t *)e8_targets[3];
+        for (int k = 0; k < 10; ++k) {
+            if (c3[k] == 0x89 && c3[k + 1] == 0x41 && c3[k + 2] == 0x44) {
+                e3_is_drawmode = 1;
+                break;
+            }
+        }
+    }
+    if (e3_is_drawmode) {
+        g_zlp.fn_set_drawmode = (ZLP_SetBoolFn)e8_targets[3];
+        g_zlp.fn_set_colorize = (ZLP_SetBoolFn)e8_targets[4];
+    } else {
+        g_zlp.fn_set_colorize = (ZLP_SetBoolFn)e8_targets[3];
+        g_zlp.fn_set_drawmode = (ZLP_SetBoolFn)e8_targets[4];
+    }
     g_zlp.fn_color_ctor   = (ZLP_ColorCtorFn)e8_targets[5];
     g_zlp.fn_set_color    = (ZLP_SetColorFn)e8_targets[6];
     return 1;
@@ -1037,14 +1054,23 @@ static int zlp_install_hooks(void) {
         return 0;
     }
 
+    const int vc80 = zuma_abi_is_vc80();
+
     /* 1. Locate HoleMgr::DrawHole */
-    uint8_t *pDrawHoleHit = (uint8_t *)zhu_find_unique_pattern(
-        "8B 45 0C 6B C0 38 56 8D B4 08 84 00 00 00",
-        "HoleMgr::DrawHole", zlp_log);
-    if (!pDrawHoleHit) {
-        pDrawHoleHit = (uint8_t *)zhu_find_first_pattern(
-            "6B C0 38 56 8D B4 08 84 00 00 00",
-            "HoleMgr::DrawHole (alt)", zlp_log);
+    uint8_t *pDrawHoleHit = NULL;
+    if (vc80) {
+        pDrawHoleHit = (uint8_t *)zhu_find_unique_pattern(
+            "55 8B EC 83 EC 10 8B 45 0C 8D 14 C5 00 00 00 00 2B D0 56 8D B4 D1 84 00 00 00",
+            "HoleMgr::DrawHole (VC80)", zlp_log);
+    } else {
+        pDrawHoleHit = (uint8_t *)zhu_find_unique_pattern(
+            "8B 45 0C 6B C0 38 56 8D B4 08 84 00 00 00",
+            "HoleMgr::DrawHole", zlp_log);
+        if (!pDrawHoleHit) {
+            pDrawHoleHit = (uint8_t *)zhu_find_first_pattern(
+                "6B C0 38 56 8D B4 08 84 00 00 00",
+                "HoleMgr::DrawHole (alt)", zlp_log);
+        }
     }
     if (!pDrawHoleHit) {
         zlp_log("ABORT: HoleMgr::DrawHole not found");
@@ -1068,8 +1094,9 @@ static int zlp_install_hooks(void) {
 
     /* 2. Locate HoleMgr::Draw */
     uint8_t *pDraw = (uint8_t *)zhu_find_unique_pattern(
-        "55 8B EC 83 EC 10 53 56 8B 75 08 57 8B F9 8A 47 59",
-        "HoleMgr::Draw", zlp_log);
+        vc80 ? "55 8B EC 83 EC 10 53 56 8B 75 08 57 8B F9 80 7F 59 00 74 08"
+             : "55 8B EC 83 EC 10 53 56 8B 75 08 57 8B F9 8A 47 59",
+        vc80 ? "HoleMgr::Draw (VC80)" : "HoleMgr::Draw", zlp_log);
     if (!pDraw) {
         zlp_log("ABORT: HoleMgr::Draw not found");
         return 0;
@@ -1168,13 +1195,23 @@ static int zlp_install_hooks(void) {
         if (pPlaceHole) break;
     }
     if (!pPlaceHole) {
-        pPlaceHole = (uint8_t *)zhu_find_first_pattern(
-            "55 8B EC D9 45 14 56 8B 35 ?? ?? ?? ?? D8 15",
-            "HoleMgr::PlaceHole (VC70 fallback)", zlp_log);
+        if (vc80) {
+            pPlaceHole = (uint8_t *)zhu_find_first_pattern(
+                zuma_abi_is_steam()
+                    ? "55 8B EC 51 D9 EE 56 8B 35 ?? ?? ?? ?? D9 45 14 8B 46 24"
+                    : "55 8B EC D9 EE 56 8B 35 ?? ?? ?? ?? D9 45 14 8B 46 24",
+                "HoleMgr::PlaceHole (VC80)", zlp_log);
+        } else {
+            pPlaceHole = (uint8_t *)zhu_find_first_pattern(
+                "55 8B EC D9 45 14 56 8B 35 ?? ?? ?? ?? D8 15",
+                "HoleMgr::PlaceHole (VC70 fallback)", zlp_log);
+        }
     }
     if (pPlaceHole) {
         g_zlp.fn_holemgr_placehole = (ZLP_HoleMgrPlaceHoleFn)pPlaceHole;
-        if (zhu_install_trampoline(&g_hk_placehole, pPlaceHole, 6, (void *)Hook_HoleMgrPlaceHole, "HoleMgr::PlaceHole", zlp_log)) {
+        size_t ph_steal = zhu_calc_steal_len(pPlaceHole, 5);
+        if (ph_steal < 5) ph_steal = 6;
+        if (zhu_install_trampoline(&g_hk_placehole, pPlaceHole, ph_steal, (void *)Hook_HoleMgrPlaceHole, "HoleMgr::PlaceHole", zlp_log)) {
             g_hk_placehole_ok = 1;
         }
     } else {
@@ -1184,18 +1221,19 @@ static int zlp_install_hooks(void) {
     /* Hook CurveMgr::DoPathSparkles for authentic Luxor intro starbursts & win Bonus Scarab rainbow trail */
     {
         uint8_t *pSparkles = (uint8_t *)zhu_find_unique_pattern(
-            "55 8B EC 83 EC 14 53 8B 5D 08 56 57 8B F1 E8 ?? ?? ?? ?? 8A 4E 1C",
-            "CurveMgr::DoPathSparkles", zlp_log);
+            vc80 ? "55 8B EC 83 EC 18 8B 45 08 53 56 57 8B F1 89 45 FC E8 ?? ?? ?? ?? 8A 5E 1C"
+                 : "55 8B EC 83 EC 14 53 8B 5D 08 56 57 8B F1 E8 ?? ?? ?? ?? 8A 4E 1C",
+            vc80 ? "CurveMgr::DoPathSparkles (VC80)" : "CurveMgr::DoPathSparkles", zlp_log);
         if (pSparkles) {
             /* Decode 5 internal E8 call targets & 2 sound ID globals dynamically (zero hardcoded addresses) */
             int ok_dec = 1;
-            const uint8_t *c_num = pSparkles + 0x0E;
-            const uint8_t *c_pt  = pSparkles + 0x51;
-            const uint8_t *c_add = pSparkles + 0x7C;
-            const uint8_t *m_snd1 = pSparkles + 0xB7;
-            const uint8_t *c_snd = pSparkles + 0xD4;
-            const uint8_t *m_snd2 = pSparkles + 0xF6;
-            const uint8_t *c_hol = pSparkles + 0x118;
+            const uint8_t *c_num  = pSparkles + (vc80 ? 0x11u : 0x0Eu);
+            const uint8_t *c_pt   = pSparkles + (vc80 ? 0x55u : 0x51u);
+            const uint8_t *c_add  = pSparkles + (vc80 ? 0x89u : 0x7Cu);
+            const uint8_t *m_snd1 = pSparkles + (vc80 ? 0xC0u : 0xB7u);
+            const uint8_t *c_snd  = pSparkles + (vc80 ? 0xE3u : 0xD4u);
+            const uint8_t *m_snd2 = pSparkles + (vc80 ? 0x110u : 0xF6u);
+            const uint8_t *c_hol  = pSparkles + (vc80 ? 0x12Du : 0x118u);
             if (c_num[0] == 0xE8 && c_pt[0] == 0xE8 && c_add[0] == 0xE8 && c_snd[0] == 0xE8 && c_hol[0] == 0xE8 &&
                 m_snd1[0] == 0x8B && m_snd1[1] == 0x15 && m_snd2[0] == 0x8B && m_snd2[1] == 0x0D) {
                 g_zlp.fn_wp_num_points = (ZLP_WpNumPointsFn)(c_num + 5 + rd_i32(c_num + 1));

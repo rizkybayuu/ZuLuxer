@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v0.1.2] - 2026-12-29
+
+### Fixed
+- Android & cross-platform SAF file/folder pickers and native save export (`ACTION_CREATE_DOCUMENT`, `NSSavePanel`, iOS document export).
+- In-process `ZuLuxer` Android/iOS installation support and standalone `ZuLuxer` Luxor folder/`data.mjz` picker.
+- Explicit desktop-only notice for `ZuPather` on Android/iOS (requires Windows, Linux, or macOS).
+- Lowered Intel `x86_64` macOS minimum deployment target from `10.14` to **`10.9 Mavericks`** (`mach_absolute_time` / `gettimeofday` replacing macOS 10.12 `clock_gettime`; `--minos` flag + `sdl2-compat` classic SDL2 warning).
+- Added 2-finger vertical swipe scroll (`WM_MOUSEWHEEL`), hardware `ACTION_SCROLL`, and uniform physical keyboard nav/editing keys on Android & iOS.
+- Added XP-safe TLS bypass `ZRH_PushBypassImagesRedirect`/`ZRH_PopBypassImagesRedirect` (`zumareshandler.dll`) and switched `zumatestingkit.dll` donor loads to `zas_call_orig_or_webp_base()`.
+- Fixed missing coin-shattering and foreground sparkles (`prio=5`) in `zumapriority.dll`: removed per-frame `ClearExtSparkles()` from `ClearExtDrawer()`, moved cleanup to `ZPR_OnLoadBegin()` / `ZPR_OnHoleMgrDestroy()`, and raised extended sparkle interception from `prio >= 5` to `prio >= 6`.
+- Fixed multi-edition VC80 (`PopCap 1.1` & `Steam PopCapLoader`) hooks in `zumaextraadv.dll` (`.zdata` `'ZRES'` `Graphics::FillRect`, silenced spurious VC80 `std::string::assign` error, and `0x610 + zuma_abi_app_bias()` for `HighScoreMgr::GetHighScores` / `AddHighScore`).
+- Fixed `zumaluxorport.dll` VC80 (`PopCap 1.1` & `Steam`) AOBs and offsets: `HoleMgr::DrawHole`, `HoleMgr::Draw` (with automatic `SetDrawMode` vs `SetColorizeImages` detection), `HoleMgr::PlaceHole`, `CurveMgr::DoPathSparkles`, and `zuma_abi_widget_bias()` (`+0x30`) for `board->mSparkleMgr` / `board->mSoundMgr`.
+
 ## [v0.1.1] - 2026-12-29
 
 ### Fixed

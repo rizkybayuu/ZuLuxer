@@ -13,6 +13,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.content.res.Configuration;
+import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -28,6 +29,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.text.InputType;
 import android.view.KeyEvent;
@@ -53,6 +55,8 @@ import java.nio.charset.StandardCharsets;
 public class PatcherActivity extends Activity implements SurfaceHolder.Callback {
     private static final int REQ_OPEN_DOC_TREE = 1001;
     private static final int REQ_STORAGE_PERM = 1002;
+    private static final int REQ_OPEN_DOC_TREE_LUXOR = 1003;
+    private static final int REQ_OPEN_DOC_LUXOR_MJZ = 1004;
 
     private SurfaceView surfaceView;
     private volatile boolean surfaceAlive = false;
@@ -439,10 +443,48 @@ public class PatcherActivity extends Activity implements SurfaceHolder.Callback 
             public void run() {
                 try {
                     Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                     startActivityForResult(i, REQ_OPEN_DOC_TREE);
                 } catch (Exception e) {
                     PatcherNative.nativeLog("[ERROR] Folder picker unavailable: " + e.getMessage());
                 }
+            }
+        });
+    }
+
+    @SuppressWarnings("unused")
+    public void onNativeBrowseLuxorFolder() {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                final String[] opts = new String[] {
+                    "Select Luxor Folder (containing data/data.mjz)...",
+                    "Select data.mjz File..."
+                };
+                new AlertDialog.Builder(PatcherActivity.this)
+                        .setTitle("Select Luxor Data Source")
+                        .setItems(opts, new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                try {
+                                    if (which == 0) {
+                                        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                                        startActivityForResult(i, REQ_OPEN_DOC_TREE_LUXOR);
+                                    } else {
+                                        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                                        i.addCategory(Intent.CATEGORY_OPENABLE);
+                                        i.setType("*/*");
+                                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                                        startActivityForResult(i, REQ_OPEN_DOC_LUXOR_MJZ);
+                                    }
+                                } catch (Exception e) {
+                                    PatcherNative.nativeLog("[ERROR] Luxor picker unavailable: " + e.getMessage());
+                                }
+                            }
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show();
             }
         });
     }
@@ -458,37 +500,150 @@ public class PatcherActivity extends Activity implements SurfaceHolder.Callback 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_OPEN_DOC_TREE && resultCode == RESULT_OK && data != null) {
-            Uri uri = data.getData();
-            if (uri != null) {
-                String docId = DocumentsContract.getTreeDocumentId(uri);
-                String resolved = resolveTreeDocPath(docId);
-                if (resolved != null) {
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        try {
+            int takeFlags = data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION;
+            if (takeFlags != 0) getContentResolver().takePersistableUriPermission(uri, takeFlags);
+        } catch (Throwable ignored) {}
+        if (requestCode == REQ_OPEN_DOC_TREE || requestCode == REQ_OPEN_DOC_TREE_LUXOR) {
+            String docId = DocumentsContract.getTreeDocumentId(uri);
+            String resolved = resolveTreeDocPath(docId);
+            if (resolved != null) {
+                if (requestCode == REQ_OPEN_DOC_TREE) {
                     PatcherNative.nativeSetFolder(resolved);
                 } else {
-                    PatcherNative.nativeLog("[WARN] Unsupported storage volume (" + docId
-                            + "). Enter a local /storage/emulated/0/... path.");
+                    PatcherNative.nativeSetLuxorFolder(resolved);
+                }
+            } else {
+                PatcherNative.nativeLog("[WARN] Unsupported storage volume (" + docId
+                        + "). Enter a local /storage/emulated/0/... path.");
+            }
+        } else if (requestCode == REQ_OPEN_DOC_LUXOR_MJZ) {
+            resolveLuxorDocFileAsync(uri);
+        }
+    }
+
+    private String queryDisplayName(Uri uri) {
+        Cursor c = null;
+        try {
+            c = getContentResolver().query(uri, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null);
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (idx >= 0) {
+                    String n = c.getString(idx);
+                    if (n != null && !n.trim().isEmpty()) return n.trim();
                 }
             }
+        } catch (Throwable ignored) {
+        } finally {
+            if (c != null) c.close();
         }
+        String last = uri.getLastPathSegment();
+        if (last != null) {
+            int sl = Math.max(last.lastIndexOf('/'), last.lastIndexOf(':'));
+            if (sl >= 0 && sl + 1 < last.length()) last = last.substring(sl + 1);
+            if (!last.trim().isEmpty()) return last.trim();
+        }
+        return "data.mjz";
+    }
+
+    private void resolveLuxorDocFileAsync(final Uri uri) {
+        try {
+            if (DocumentsContract.isDocumentUri(this, uri)) {
+                String docId = DocumentsContract.getDocumentId(uri);
+                String auth = uri.getAuthority();
+                String direct = null;
+                if ("com.android.externalstorage.documents".equals(auth)) {
+                    direct = resolveTreeDocPath(docId);
+                } else if (docId != null && docId.startsWith("raw:")) {
+                    direct = docId.substring(4);
+                }
+                if (direct != null) {
+                    File f = new File(direct);
+                    if (f.isFile() && f.canRead()) {
+                        PatcherNative.nativeSetLuxorFolder(f.getAbsolutePath());
+                        return;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+
+        String rawName = queryDisplayName(uri);
+        rawName = rawName.replaceAll("[^A-Za-z0-9._-]", "_");
+        while (rawName.startsWith(".")) rawName = rawName.substring(1);
+        if (rawName.isEmpty()) rawName = "data.mjz";
+        final String safeName = rawName;
+        Toast.makeText(this, "Loading " + safeName + "...", Toast.LENGTH_SHORT).show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                File dir = new File(getCacheDir(), "luxor_picked");
+                if (!dir.exists()) dir.mkdirs();
+                File dst = new File(dir, safeName);
+                File tmp = new File(dir, safeName + ".tmp");
+                String err = null;
+                try (InputStream is = getContentResolver().openInputStream(uri);
+                     OutputStream os = new FileOutputStream(tmp)) {
+                    if (is == null) {
+                        err = "Cannot open selected file";
+                    } else {
+                        byte[] buf = new byte[32768];
+                        int n;
+                        while ((n = is.read(buf)) > 0) os.write(buf, 0, n);
+                        os.flush();
+                    }
+                } catch (Throwable t) {
+                    err = t.getMessage();
+                }
+                if (err == null) {
+                    if (dst.exists()) dst.delete();
+                    if (!tmp.renameTo(dst)) err = "Failed to cache selected file";
+                } else {
+                    try { tmp.delete(); } catch (Throwable ignored) {}
+                }
+                final String fErr = err;
+                final String fPath = dst.getAbsolutePath();
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (fErr != null) {
+                            PatcherNative.nativeLog("[ERROR] Failed reading Luxor file: " + fErr);
+                            Toast.makeText(PatcherActivity.this, "Failed reading file: " + fErr, Toast.LENGTH_LONG).show();
+                        } else {
+                            PatcherNative.nativeSetLuxorFolder(fPath);
+                        }
+                    }
+                });
+            }
+        }, "zlx_saf_copy").start();
     }
 
     private static String resolveTreeDocPath(String docId) {
         if (docId == null) return null;
+        String path = null;
         if (docId.startsWith("primary:")) {
-            return "/storage/emulated/0/" + docId.substring("primary:".length());
+            path = "/storage/emulated/0/" + docId.substring("primary:".length());
+        } else if ("primary".equals(docId)) {
+            path = "/storage/emulated/0";
+        } else if (docId.startsWith("home:")) {
+            path = "/storage/emulated/0/Documents/" + docId.substring("home:".length());
+        } else if ("home".equals(docId)) {
+            path = "/storage/emulated/0/Documents";
+        } else if (docId.startsWith("raw:")) {
+            path = docId.substring("raw:".length());
+        } else {
+            int colon = docId.indexOf(':');
+            if (colon > 0) {
+                String vol = docId.substring(0, colon);
+                String rel = docId.substring(colon + 1);
+                File cand = new File("/storage/" + vol + "/" + rel);
+                if (cand.exists()) path = cand.getAbsolutePath();
+            }
         }
-        if ("primary".equals(docId)) {
-            return "/storage/emulated/0";
+        while (path != null && path.length() > 1 && path.endsWith("/")) {
+            path = path.substring(0, path.length() - 1);
         }
-        int colon = docId.indexOf(':');
-        if (colon > 0) {
-            String vol = docId.substring(0, colon);
-            String rel = docId.substring(colon + 1);
-            File cand = new File("/storage/" + vol + "/" + rel);
-            if (cand.exists()) return cand.getAbsolutePath();
-        }
-        return null;
+        return path;
     }
 
     @SuppressWarnings("unused")

@@ -2398,7 +2398,7 @@ static void ztk_tint_inplace(ZasImageLibImg *img, int mode)
 
 static ZasImageLibImg *ztk_synth_tut_mouse_m(ZasGetImageFn orig, int look_for_alpha)
 {
-    ZasImageLibImg *src = zas_call_orig_or_webp(orig, "images/tut_mouse_r", look_for_alpha);
+    ZasImageLibImg *src = zas_call_orig_or_webp_base(orig, "images/tut_mouse_r", look_for_alpha);
     if (!src) return NULL;
     int w = src->mWidth, h = src->mHeight;
     int cols = (w >= 40) ? 2 : 1;
@@ -2503,9 +2503,9 @@ static ZasImageLibImg *ztk_pack_gray_img(const uint8_t *gray, int w, int h)
 static int ztk_ensure_help_dev(ZasGetImageFn orig)
 {
     if (s_ztk_hfd_rgb && s_ztk_hfd_alpha && s_ztk_hbd_rgb) return 1;
-    ZasImageLibImg *hf  = zas_call_orig_or_webp(orig, "images/helpfront", 0);
-    ZasImageLibImg *hfa = zas_call_orig_or_webp(orig, "images/_helpfront", 0);
-    ZasImageLibImg *hb  = zas_call_orig_or_webp(orig, "images/helpback", 0);
+    ZasImageLibImg *hf  = zas_call_orig_or_webp_base(orig, "images/helpfront", 0);
+    ZasImageLibImg *hfa = zas_call_orig_or_webp_base(orig, "images/_helpfront", 0);
+    ZasImageLibImg *hb  = zas_call_orig_or_webp_base(orig, "images/helpback", 0);
     int ok = 0;
     if (hf && hfa && hb && hf->mWidth == 640 && hf->mHeight == 480 &&
         hfa->mWidth == 640 && hfa->mHeight == 480 && hb->mWidth == 618 && hb->mHeight == 363) {
@@ -2546,7 +2546,7 @@ static int ztk_ensure_temple5(ZasGetImageFn orig)
     ZcProcImg ri[11], ai[4];
     int ok = 1;
     for (int i = 0; i < 11; ++i) {
-        ZasImageLibImg *im = zas_call_orig_or_webp(orig, k_rgb[i], 0);
+        ZasImageLibImg *im = zas_call_orig_or_webp_base(orig, k_rgb[i], 0);
         if (!im) { ok = 0; break; }
         rb[i] = ztk_img_to_rgb(im);
         ri[i].w = im->mWidth; ri[i].h = im->mHeight; ri[i].data = rb[i];
@@ -2555,7 +2555,7 @@ static int ztk_ensure_temple5(ZasGetImageFn orig)
     }
     if (ok) {
         for (int i = 0; i < 4; ++i) {
-            ZasImageLibImg *im = zas_call_orig_or_webp(orig, k_alp[i], 0);
+            ZasImageLibImg *im = zas_call_orig_or_webp_base(orig, k_alp[i], 0);
             if (!im) { ok = 0; break; }
             ab[i] = ztk_img_to_gray(im);
             ai[i].w = im->mWidth; ai[i].h = im->mHeight; ai[i].data = ab[i];
@@ -2591,7 +2591,7 @@ static ZasImageLibImg *ztk_synth_advdoor5_proc(ZasGetImageFn orig)
     ZcProcImg ri[8];
     int ok = 1;
     for (int i = 0; i < 8; ++i) {
-        ZasImageLibImg *im = zas_call_orig_or_webp(orig, k_dr[i], 0);
+        ZasImageLibImg *im = zas_call_orig_or_webp_base(orig, k_dr[i], 0);
         if (!im) { ok = 0; break; }
         rb[i] = ztk_img_to_rgb(im);
         ri[i].w = im->mWidth; ri[i].h = im->mHeight; ri[i].data = rb[i];
@@ -2660,19 +2660,19 @@ static void * __cdecl hk_ztk_ImageLibGetImage(void *msvc_str, int look_for_alpha
 
     ZasImageLibImg *out = NULL;
     if (strcmp(stem, "dialogbuttonlocked") == 0) {
-        out = zas_call_orig_or_webp(orig, "images/DialogButton", look_for_alpha);
+        out = zas_call_orig_or_webp_base(orig, "images/DialogButton", look_for_alpha);
         if (out) ztk_tint_inplace(out, 0);
     } else if (strcmp(stem, "_dialogbuttonlocked") == 0) {
-        out = zas_call_orig_or_webp(orig, "images/_DialogButton", 0);
+        out = zas_call_orig_or_webp_base(orig, "images/_DialogButton", 0);
     } else if (strcmp(stem, "tut_mouse_m") == 0) {
-        ZasImageLibImg *tr = zas_call_orig_or_webp(orig, "images/tut_mouse_r", 0);
+        ZasImageLibImg *tr = zas_call_orig_or_webp_base(orig, "images/tut_mouse_r", 0);
         if (tr && tr->mWidth == 40 && tr->mHeight == 29) {
             uint8_t *tr_rgb = ztk_img_to_rgb(tr);
             uint8_t *tm_rgb = (uint8_t *)malloc(40u * 29u * 3u);
             if (tr_rgb && tm_rgb && zc_proc_generate_tut_mouse_m(tr_rgb, 40, 29, tm_rgb)) {
                 out = ztk_pack_rgb_img(tm_rgb, 40, 29);
                 if (out && look_for_alpha) {
-                    ZasImageLibImg *ma = zas_call_orig_or_webp(orig, "images/tut_mouse_r_", 0);
+                    ZasImageLibImg *ma = zas_call_orig_or_webp_base(orig, "images/tut_mouse_r_", 0);
                     if (ma && ma->mWidth == 40 && ma->mHeight == 29 && ma->mBits) {
                         for (int i = 0; i < 40 * 29; ++i) {
                             uint32_t alpha = ma->mBits[i] & 0xFFu;
@@ -2687,7 +2687,7 @@ static void * __cdecl hk_ztk_ImageLibGetImage(void *msvc_str, int look_for_alpha
         if (tr) zas_free_image(tr);
         if (!out) out = ztk_synth_tut_mouse_m(orig, look_for_alpha);
     } else if (strcmp(stem, "tut_mouse_m_") == 0) {
-        out = zas_call_orig_or_webp(orig, "images/tut_mouse_r_", 0);
+        out = zas_call_orig_or_webp_base(orig, "images/tut_mouse_r_", 0);
     } else if (strcmp(stem, "helpfront_dev") == 0) {
         if (ztk_ensure_help_dev(orig)) {
             out = look_for_alpha
@@ -2695,16 +2695,16 @@ static void * __cdecl hk_ztk_ImageLibGetImage(void *msvc_str, int look_for_alpha
                 : ztk_pack_rgb_img(s_ztk_hfd_rgb, 640, 480);
         }
         if (!out) {
-            out = zas_call_orig_or_webp(orig, "images/helpfront", look_for_alpha);
+            out = zas_call_orig_or_webp_base(orig, "images/helpfront", look_for_alpha);
             if (out) ztk_tint_inplace(out, 1);
         }
     } else if (strcmp(stem, "_helpfront_dev") == 0) {
         if (ztk_ensure_help_dev(orig)) out = ztk_pack_gray_img(s_ztk_hfd_alpha, 640, 480);
-        if (!out) out = zas_call_orig_or_webp(orig, "images/_helpfront", 0);
+        if (!out) out = zas_call_orig_or_webp_base(orig, "images/_helpfront", 0);
     } else if (strcmp(stem, "helpback_dev") == 0) {
         if (ztk_ensure_help_dev(orig)) out = ztk_pack_rgb_img(s_ztk_hbd_rgb, 618, 363);
         if (!out) {
-            out = zas_call_orig_or_webp(orig, "images/helpback", look_for_alpha);
+            out = zas_call_orig_or_webp_base(orig, "images/helpback", look_for_alpha);
             if (out) ztk_tint_inplace(out, 1);
         }
     } else if (strcmp(stem, "advtemple5") == 0) {
@@ -2714,16 +2714,16 @@ static void * __cdecl hk_ztk_ImageLibGetImage(void *msvc_str, int look_for_alpha
                 : ztk_pack_rgb_img(s_ztk_t5_rgb, 391, 100);
         }
         if (!out) {
-            out = zas_call_orig_or_webp(orig, "images/advtemple4", look_for_alpha);
+            out = zas_call_orig_or_webp_base(orig, "images/advtemple4", look_for_alpha);
             if (out) ztk_tint_inplace(out, 2);
         }
     } else if (strcmp(stem, "_advtemple5") == 0) {
         if (ztk_ensure_temple5(orig)) out = ztk_pack_gray_img(s_ztk_t5_alpha, 391, 100);
-        if (!out) out = zas_call_orig_or_webp(orig, "images/_advtemple4", 0);
+        if (!out) out = zas_call_orig_or_webp_base(orig, "images/_advtemple4", 0);
     } else if (strcmp(stem, "advdoor5") == 0) {
         out = ztk_synth_advdoor5_proc(orig);
         if (!out) {
-            ZasImageLibImg *src = zas_call_orig_or_webp(orig, "images/advdoor4a", look_for_alpha);
+            ZasImageLibImg *src = zas_call_orig_or_webp_base(orig, "images/advdoor4a", look_for_alpha);
             if (src) {
                 if (src->mWidth >= 4 && (src->mWidth % 4) == 0) {
                     int dw = (src->mWidth * 3) / 4;
@@ -2758,7 +2758,7 @@ static void * __cdecl hk_ztk_ImageLibGetImage(void *msvc_str, int look_for_alpha
             if (dst) zas_free_image(dst);
         }
         if (!out) {
-            ZasImageLibImg *src = zas_call_orig_or_webp(orig, "images/advtemple4", 0);
+            ZasImageLibImg *src = zas_call_orig_or_webp_base(orig, "images/advtemple4", 0);
             if (src) {
                 ZasImageLibImg *dst = zas_alloc_image(190, 75, ztk_log);
                 if (dst) {

@@ -107,6 +107,7 @@ static bool zl_file_exists(const char *p) {
 static bool zl_copy_file(const char *src, const char *dst) {
     FILE *fi = fopen(src, "rb");
     if (!fi) return false;
+    if (strcmp(src, dst) != 0) remove(dst);
     FILE *fo = fopen(dst, "wb");
     if (!fo) { fclose(fi); return false; }
     uint8_t buf[16384];
@@ -121,6 +122,7 @@ static bool zl_copy_file(const char *src, const char *dst) {
 }
 
 static bool zl_write_bytes(const char *dst, const void *data, size_t sz) {
+    remove(dst);
     FILE *f = fopen(dst, "wb");
     if (!f) return false;
     bool ok = (sz == 0) || (fwrite(data, 1, sz, f) == sz);
@@ -707,6 +709,7 @@ static void zl_img_composite_over(ZlImg *dst, const ZlImg *src, int dx, int dy) 
 }
 
 static bool zl_save_png(const ZlImg *im, const char *path) {
+    remove(path);
     return stbi_write_png(path, im->w, im->h, 4, im->px, im->w * 4) != 0;
 }
 
@@ -719,6 +722,7 @@ static bool zl_save_jpg_rgb(const ZlImg *im, const char *path, int quality) {
         rgb[i * 3 + 1] = im->px[i * 4 + 1];
         rgb[i * 3 + 2] = im->px[i * 4 + 2];
     }
+    remove(path);
     int ok = stbi_write_jpg(path, im->w, im->h, 3, rgb, quality);
     free(rgb);
     return ok != 0;
@@ -773,6 +777,7 @@ static void gbw_finish(ZlGifBitWriter *bw) {
 static bool zl_write_gif_indexed(const char *path, int w, int h,
                                  const uint8_t pal[768], const uint8_t *idx,
                                  int transp_idx) {
+    remove(path);
     FILE *fp = fopen(path, "wb");
     if (!fp) return false;
     fwrite("GIF89a", 1, 6, fp);
@@ -4197,6 +4202,7 @@ static bool zl_gen_zuma_mo3(const ZlMjz *m, ZlBackupCtx *bak, zl_synth_log_fn lo
 
     char dst[1024];
     zl_bak_prepare(bak, "music/zuma.mo3", dst, sizeof(dst));
+    remove(dst);
     FILE *fo = fopen(dst, "wb");
     if (!fo) { for (int i = 0; i < 5; i++) free(pcm[i]); return false; }
 

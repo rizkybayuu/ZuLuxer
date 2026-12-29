@@ -6,7 +6,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 
 option(ZUCOMPLELUXE_EDITION_LITE "Unused legacy option (ZuLuxer builds Full 16-DLL edition only)" OFF)
 set(ZC_MACOS_DEPS_DIR "" CACHE PATH "Optional custom deps prefix (include/ and lib/)")
-set(ZC_MACOS_MIN_VER "10.14" CACHE STRING "Minimum macOS deployment target (10.14 for x86_64/Universal, 11.0 for arm64)")
+set(ZC_MACOS_MIN_VER "10.9" CACHE STRING "Minimum macOS deployment target (10.9 for x86_64/Universal, 11.0 for arm64)")
 
 set(ZC_COMPAT_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/..")
 set(ZC_REPO_ROOT   "${CMAKE_CURRENT_SOURCE_DIR}/../..")
@@ -91,6 +91,7 @@ add_executable(zucompleluxe-runner
     "${ZC_COMPAT_ROOT}/linux/zuma_linux_error_ui.c"
     "${ZC_COMPAT_ROOT}/android/patcher/jni/zc_clay_gles.c"
     "${ZC_COMPAT_ROOT}/linux/zuma_linux_runner.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/zc_macos_bridge.m"
 )
 
 target_include_directories(zucompleluxe-runner PRIVATE ${ZC_COMMON_INCLUDE_DIRS})
