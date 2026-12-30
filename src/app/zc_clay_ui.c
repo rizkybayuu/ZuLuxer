@@ -377,6 +377,8 @@ const zc_comp_meta_t g_comp_metas[ZC_COMP_COUNT] = {
       "Luxor Pyramid Z-Order Engine (Required for ZuLuxer) - Renders the dynamic 12-frame Green-to-Red Luxor pyramid cover ON TOP of balls during gameplay and Skull Defeat while keeping the shadow base underneath." },
     { "zumaextraadv.dll", "modules/", 0, ZC_COMP_TYPE_CORE, false, -1,
       "Extra Adventure Engine (Required for ZuLuxer) - Enables multiple StageProgression modes (e.g. Spiral Edition) with isolated saves, progress, and high scores." },
+    { "zumapopup.dll", "modules/", 0, ZC_COMP_TYPE_OPTIONAL, false, -1,
+      "Loading Screen Tips Popup Engine - Displays pure-retail Aztec tip cards and top-right ? TIPS toggle during LoadingScreen." },
 };
 
 #define ZC_COMP_CAT_COUNT 4

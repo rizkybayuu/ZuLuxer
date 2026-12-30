@@ -12,7 +12,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <math.h>
-#if defined(__linux__) && !defined(__ANDROID__)
+#if defined(__linux__)
 #include <setjmp.h>
 #include <signal.h>
 #endif
@@ -1946,7 +1946,7 @@ static uint32_t sh_Sleep(ZcWin32Native *s, ZcCpu *c, const uint32_t *a, uint32_t
 }
 
 /* ---- Real POSIX Worker Threads + Events ---- */
-#if defined(__linux__) && !defined(__ANDROID__)
+#if defined(__linux__)
 static _Thread_local sigjmp_buf g_worker_fault_jmp;
 static _Thread_local volatile sig_atomic_t g_worker_fault_armed = 0;
 static _Thread_local volatile sig_atomic_t g_worker_fault_sig = 0;
@@ -2027,7 +2027,7 @@ static void *native_worker_thread_proc(void *arg) {
 
     ZC_LOGI(TAG, "Native worker pthread slot=%u tid=%u starting @ 0x%08x",
             ts->slot_idx, ts->tid, ts->start_va);
-#if defined(__linux__) && !defined(__ANDROID__)
+#if defined(__linux__)
     pthread_once(&g_worker_sig_once, install_worker_fault_handlers_once);
     stack_t w_ss, w_oss;
     memset(&w_ss, 0, sizeof(w_ss));
@@ -2906,6 +2906,19 @@ static uint32_t sh_getenv(ZcWin32Native *s, ZcCpu *c, const uint32_t *a, uint32_
     char key[128];
     n_rd_cstr(s, a[0], key, sizeof(key));
     if (strcasecmp(key, "ZUMA_NO_CHECKER") == 0) return n_wr_static_cstr(s, "1");
+    if (strcasecmp(key, "ZUMA_HOST_PLATFORM") == 0) {
+#if defined(__ANDROID__)
+        return n_wr_static_cstr(s, "android");
+#elif defined(__APPLE__) && defined(TARGET_OS_IOS) && TARGET_OS_IOS
+        return n_wr_static_cstr(s, "ios");
+#elif defined(__APPLE__)
+        return n_wr_static_cstr(s, "macos");
+#elif defined(_WIN32)
+        return n_wr_static_cstr(s, "windows");
+#else
+        return n_wr_static_cstr(s, "linux");
+#endif
+    }
     return 0u;
 }
 static uint32_t sh_GetEnvironmentVariableA(ZcWin32Native *s, ZcCpu *c, const uint32_t *a, uint32_t r) {
@@ -2915,6 +2928,25 @@ static uint32_t sh_GetEnvironmentVariableA(ZcWin32Native *s, ZcCpu *c, const uin
     if (strcasecmp(key, "ZUMA_NO_CHECKER") == 0) {
         if (a[1] && a[2] >= 2u) n_wr_bytes(s, a[1], "1", 2);
         return 1u;
+    }
+    if (strcasecmp(key, "ZUMA_HOST_PLATFORM") == 0) {
+#if defined(__ANDROID__)
+        const char *plat = "android";
+#elif defined(__APPLE__) && defined(TARGET_OS_IOS) && TARGET_OS_IOS
+        const char *plat = "ios";
+#elif defined(__APPLE__)
+        const char *plat = "macos";
+#elif defined(_WIN32)
+        const char *plat = "windows";
+#else
+        const char *plat = "linux";
+#endif
+        uint32_t plen = (uint32_t)strlen(plat);
+        if (a[1] && a[2] > plen) {
+            n_wr_bytes(s, a[1], plat, plen + 1u);
+            return plen;
+        }
+        return plen + 1u;
     }
     s->threads[c->thread_idx].last_error = 203u;
     return 0u;
@@ -5893,10 +5925,22 @@ static uint32_t sh_VariantClear(ZcWin32Native *s, ZcCpu *c, const uint32_t *a, u
 
 static void resize_host_framebuffer(ZcWin32Native *s, uint32_t w, uint32_t h) {
     if (w == 0 || h == 0 || w > 2048 || h > 2048) return;
+    uint32_t need = w * h;
     pthread_mutex_lock(&s->fb_mtx);
-    if (s->fb_w != w || s->fb_h != h || !s->fb_rgba) {
-        uint32_t *nb = (uint32_t *)calloc((size_t)w * (size_t)h, sizeof(uint32_t));
-        if (nb) { free(s->fb_rgba); s->fb_rgba = nb; s->fb_w = w; s->fb_h = h; }
+    if (s->fb_w != w || s->fb_h != h || !s->fb_rgba || s->fb_cap_pixels < need) {
+        uint32_t *nb = (uint32_t *)calloc((size_t)need, sizeof(uint32_t));
+        if (nb) {
+            free(s->fb_rgba);
+            s->fb_rgba = nb;
+            s->fb_cap_pixels = need;
+            s->fb_w = w;
+            s->fb_h = h;
+        }
+    }
+    if (s->fb_back && s->fb_back_cap_pixels < need) {
+        free(s->fb_back);
+        s->fb_back = NULL;
+        s->fb_back_cap_pixels = 0u;
     }
     pthread_mutex_unlock(&s->fb_mtx);
 }
@@ -5963,17 +6007,46 @@ static void present_guest_surface(ZcWin32Native *s, const ZcNativeDdSurface *sf)
     if (!va_ok(s, sf->pixels_va, pitch * h)) return;
     const uint8_t *src_base = arena_ptr(s, sf->pixels_va);
 
+    uint32_t need = w * h;
     pthread_mutex_lock(&s->fb_mtx);
-    if (!s->fb_rgba || s->fb_w != w || s->fb_h != h) {
-        uint32_t *nb = (uint32_t *)calloc((size_t)w * (size_t)h, sizeof(uint32_t));
-        if (nb) { free(s->fb_rgba); s->fb_rgba = nb; s->fb_w = w; s->fb_h = h; }
+    uint32_t *work_buf = s->fb_back;
+    uint32_t  work_cap = s->fb_back_cap_pixels;
+    s->fb_back = NULL;
+    s->fb_back_cap_pixels = 0u;
+    int keep_bgra = s->fb_keep_bgra;
+    pthread_mutex_unlock(&s->fb_mtx);
+
+    if (!work_buf || work_cap < need) {
+        uint32_t *nb = (uint32_t *)malloc((size_t)need * sizeof(uint32_t));
+        if (!nb) {
+            if (work_buf) {
+                pthread_mutex_lock(&s->fb_mtx);
+                if (!s->fb_back) { s->fb_back = work_buf; s->fb_back_cap_pixels = work_cap; }
+                else free(work_buf);
+                pthread_mutex_unlock(&s->fb_mtx);
+            }
+            return;
+        }
+        free(work_buf);
+        work_buf = nb;
+        work_cap = need;
     }
-    if (s->fb_rgba && s->fb_w == w && s->fb_h == h) {
+
+    if (keep_bgra) {
+        size_t row_bytes = (size_t)w * 4u;
+        if (pitch == row_bytes) {
+            memcpy(work_buf, src_base, row_bytes * (size_t)h);
+        } else {
+            for (uint32_t y = 0; y < h; ++y) {
+                memcpy(work_buf + (size_t)y * w, src_base + (size_t)y * pitch, row_bytes);
+            }
+        }
+    } else {
 #if defined(__aarch64__)
         const uint8x16_t a_ff = vdupq_n_u8(0xFFu);
         for (uint32_t y = 0; y < h; ++y) {
             const uint8_t *srow = src_base + (size_t)y * pitch;
-            uint8_t *drow = (uint8_t *)(s->fb_rgba + (size_t)y * w);
+            uint8_t *drow = (uint8_t *)(work_buf + (size_t)y * w);
             uint32_t x = 0;
             for (; x + 16u <= w; x += 16u) {
                 uint8x16x4_t px = vld4q_u8(srow + x * 4u);
@@ -5998,7 +6071,7 @@ static void present_guest_surface(ZcWin32Native *s, const ZcNativeDdSurface *sf)
         const __m128i mask_rb  = _mm_set1_epi32((int)0x00FF00FFu);
         for (uint32_t y = 0; y < h; ++y) {
             const uint32_t *srow = (const uint32_t *)(src_base + (size_t)y * pitch);
-            uint32_t *drow = s->fb_rgba + (size_t)y * w;
+            uint32_t *drow = work_buf + (size_t)y * w;
             uint32_t x = 0;
             for (; x + 4u <= w; x += 4u) {
                 __m128i bgra = _mm_loadu_si128((const __m128i *)(srow + x));
@@ -6018,7 +6091,7 @@ static void present_guest_surface(ZcWin32Native *s, const ZcNativeDdSurface *sf)
 #else
         for (uint32_t y = 0; y < h; ++y) {
             const uint32_t *srow = (const uint32_t *)(src_base + (size_t)y * pitch);
-            uint32_t *drow = s->fb_rgba + (size_t)y * w;
+            uint32_t *drow = work_buf + (size_t)y * w;
             for (uint32_t x = 0; x < w; ++x) {
                 uint32_t bgra = srow[x];
                 drow[x] = ((bgra & 0x00FF0000u) >> 16) | (bgra & 0x0000FF00u) |
@@ -6026,11 +6099,27 @@ static void present_guest_surface(ZcWin32Native *s, const ZcNativeDdSurface *sf)
             }
         }
 #endif
-        s->frames_presented++;
-        pthread_cond_signal(&s->fb_cond);
-        if (s->stop_after_frames && s->frames_presented >= s->stop_after_frames) {
-            s->main_cpu.stop_flag = 1;
+    }
+
+    pthread_mutex_lock(&s->fb_mtx);
+    uint32_t *old_front = s->fb_rgba;
+    uint32_t  old_cap   = s->fb_cap_pixels;
+    s->fb_rgba = work_buf;
+    s->fb_cap_pixels = work_cap;
+    s->fb_w = w;
+    s->fb_h = h;
+    if (old_front) {
+        if (!s->fb_back) {
+            s->fb_back = old_front;
+            s->fb_back_cap_pixels = old_cap;
+        } else {
+            free(old_front);
         }
+    }
+    s->frames_presented++;
+    pthread_cond_signal(&s->fb_cond);
+    if (s->stop_after_frames && s->frames_presented >= s->stop_after_frames) {
+        s->main_cpu.stop_flag = 1;
     }
     pthread_mutex_unlock(&s->fb_mtx);
 }
@@ -6232,7 +6321,7 @@ static uint32_t sh_DDSurf_Unlock(ZcWin32Native *s, ZcCpu *c, const uint32_t *a, 
     ZcNativeDdSurface *sf = find_surface_by_obj(s, a[0]);
     if (sf) {
         sf->locked = 0;
-        if (sf->is_primary || sf->is_backbuffer) present_guest_surface(s, sf);
+        if (sf->is_primary) present_guest_surface(s, sf);
     }
     return 0;
 }
@@ -6293,7 +6382,7 @@ static uint32_t sh_DDSurf_Blt(ZcWin32Native *s, ZcCpu *c, const uint32_t *a, uin
             }
         }
     }
-    if (dst->is_primary || dst->is_backbuffer) present_guest_surface(s, dst);
+    if (dst->is_primary) present_guest_surface(s, dst);
     return 0;
 }
 static uint32_t sh_DDSurf_BltFast(ZcWin32Native *s, ZcCpu *c, const uint32_t *a, uint32_t r) {
@@ -6326,7 +6415,7 @@ static uint32_t sh_DDSurf_BltFast(ZcWin32Native *s, ZcCpu *c, const uint32_t *a,
             else for (int32_t x = 0; x < copy_w; ++x) if ((srow[x] & 0x00FFFFFFu) != ckey) drow[x] = srow[x];
         }
     }
-    if (dst->is_primary || dst->is_backbuffer) present_guest_surface(s, dst);
+    if (dst->is_primary) present_guest_surface(s, dst);
     return 0;
 }
 static uint32_t sh_DDSurf_Flip(ZcWin32Native *s, ZcCpu *c, const uint32_t *a, uint32_t r) {
@@ -8016,6 +8105,10 @@ int zc_win32_native_init(ZcWin32Native *s, const char *game_root, int trace_call
     s->fb_w = 640u;
     s->fb_h = 480u;
     s->fb_rgba = (uint32_t *)calloc(640u * 480u, sizeof(uint32_t));
+    s->fb_cap_pixels = s->fb_rgba ? (640u * 480u) : 0u;
+    s->fb_back = NULL;
+    s->fb_back_cap_pixels = 0u;
+    s->fb_keep_bgra = 0;
 
     /* Setup main TEB & PEB */
     zc_wr32(s->arena.base, ZC_GUEST_TEB_BASE + 0x00u, 0xFFFFFFFFu);
@@ -8144,6 +8237,10 @@ void zc_win32_native_destroy(ZcWin32Native *s) {
     pthread_mutex_lock(&s->fb_mtx);
     free(s->fb_rgba);
     s->fb_rgba = NULL;
+    s->fb_cap_pixels = 0u;
+    free(s->fb_back);
+    s->fb_back = NULL;
+    s->fb_back_cap_pixels = 0u;
     pthread_mutex_unlock(&s->fb_mtx);
 
     pthread_mutex_destroy(&s->api_mtx);
@@ -8498,6 +8595,50 @@ int zc_win32_native_wait_copy_framebuffer(ZcWin32Native *s, uint32_t *out_rgba, 
     int status = 0;
     if (fid != last_frame_id && s->fb_rgba && out_rgba && (uint64_t)w * (uint64_t)h <= max_pixels) {
         memcpy(out_rgba, s->fb_rgba, (size_t)w * (size_t)h * sizeof(uint32_t));
+        status = 1;
+    }
+    pthread_mutex_unlock(&s->fb_mtx);
+    if (out_w) *out_w = w;
+    if (out_h) *out_h = h;
+    if (out_frame_id) *out_frame_id = fid;
+    return status;
+}
+
+int zc_win32_native_wait_swap_framebuffer(ZcWin32Native *s, uint32_t **io_buf, uint32_t *io_cap_pixels,
+                                          uint64_t last_frame_id, uint32_t timeout_ms,
+                                          uint32_t *out_w, uint32_t *out_h, uint64_t *out_frame_id) {
+    if (!s) return -1;
+    pthread_mutex_lock(&s->fb_mtx);
+    if (s->frames_presented == last_frame_id && !s->shutting_down && timeout_ms > 0u) {
+        struct timespec ts;
+        zc_realtime_now(&ts);
+        ts.tv_sec += (time_t)(timeout_ms / 1000u);
+        ts.tv_nsec += (long)(timeout_ms % 1000u) * 1000000L;
+        if (ts.tv_nsec >= 1000000000L) {
+            ts.tv_sec++;
+            ts.tv_nsec -= 1000000000L;
+        }
+        pthread_cond_timedwait(&s->fb_cond, &s->fb_mtx, &ts);
+    }
+    uint32_t w = s->fb_w, h = s->fb_h;
+    uint64_t fid = s->frames_presented;
+    int status = 0;
+    if (fid != last_frame_id && s->fb_rgba && io_buf && io_cap_pixels) {
+        uint32_t *ret_buf = s->fb_rgba;
+        uint32_t  ret_cap = s->fb_cap_pixels;
+        uint32_t *old_buf = *io_buf;
+        uint32_t  old_cap = *io_cap_pixels;
+        if (!s->fb_back) {
+            s->fb_back = old_buf;
+            s->fb_back_cap_pixels = old_cap;
+            s->fb_rgba = NULL;
+            s->fb_cap_pixels = 0u;
+        } else {
+            s->fb_rgba = old_buf;
+            s->fb_cap_pixels = old_cap;
+        }
+        *io_buf = ret_buf;
+        *io_cap_pixels = ret_cap;
         status = 1;
     }
     pthread_mutex_unlock(&s->fb_mtx);

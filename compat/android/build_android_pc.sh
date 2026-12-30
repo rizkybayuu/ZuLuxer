@@ -79,7 +79,7 @@ done
 
 BUILD_BASE="$SCRIPT_DIR/build"
 WORK_BASE="${ANDROID_WORK_BASE:-/tmp/zc_android_pc_work}"
-APP_VERSION="${APP_VERSION:-v0.1.2}"
+APP_VERSION="${APP_VERSION:-v0.1.3}"
 TOOLS_DIR="$WORK_BASE/tools"
 KEYSTORE="${ANDROID_RELEASE_KEYSTORE:-$CROSS_ROOT/zucompleluxe-release.keystore}"
 KEY_ALIAS="${ANDROID_KEY_ALIAS:-zucompleluxe}"
@@ -375,6 +375,7 @@ build_patcher_apk() {
     rm -rf "$BUILD_ROOT"
     mkdir -p "$BUILD_ROOT/res_out" "$BUILD_ROOT/res_src/values" \
              "$BUILD_ROOT/res_src/drawable" \
+             "$BUILD_ROOT/res_src/xml" \
              "$BUILD_ROOT/res_src/mipmap-anydpi-v26" \
              "$BUILD_ROOT/res_src/mipmap-xxxhdpi-v4" "$BUILD_ROOT/gen" \
              "$BUILD_ROOT/classes" "$BUILD_ROOT/dex" \
@@ -389,9 +390,10 @@ build_patcher_apk() {
        "$BUILD_ROOT/res_src/drawable/ic_launcher_background.xml"
     cp "$SCRIPT_DIR/patcher/res/mipmap-anydpi-v26/ic_launcher.xml" \
        "$BUILD_ROOT/res_src/mipmap-anydpi-v26/ic_launcher.xml"
+    cp "$SCRIPT_DIR/patcher/res/xml/game_mode_config.xml" \
+       "$BUILD_ROOT/res_src/xml/game_mode_config.xml"
 
     sed -e "s/package=\"com.rizkybayuu.zucompleluxe\"/package=\"$PKG_NAME\"/" \
-        -e "s/android:taskAffinity=\"com.rizkybayuu.zucompleluxe.game\"/android:taskAffinity=\"${PKG_NAME}.game\"/" \
         "$SCRIPT_DIR/patcher/AndroidManifest.xml" > "$BUILD_ROOT/AndroidManifest.xml"
 
     cat > "$BUILD_ROOT/res_src/values/strings.xml" <<EOF
@@ -447,7 +449,7 @@ canonical_full = {
     "zumareshandler.dll", "zumapriority.dll", "zumablends.dll",
     "zumapathattr.dll", "zumaextraoption.dll", "zumacolorblind.dll",
     "zumaerrorreport.dll", "zumaextraskin.dll", "zumacustompath.dll",
-    "zumaluxorport.dll", "zumaextraadv.dll",
+    "zumaluxorport.dll", "zumaextraadv.dll", "zumapopup.dll",
 }
 lite_dlls = canonical_full
 os.makedirs(dst_dir, exist_ok=True)
@@ -465,7 +467,7 @@ for fn in sorted(os.listdir(src_dir)):
     shutil.copy2(os.path.join(src_dir, fn), os.path.join(dst_dir, fn))
     count += 1
 
-expected = 17
+expected = 18
 assert count == expected, f"Expected {expected} modules for lite={lite_flag}, staged {count} from {src_dir}"
 print(f"Staged {count} sidecar DLLs in assets/modules/")
 PYEOF
@@ -657,7 +659,7 @@ def check_apk(apk, is_lite):
             else:
                 assert f"lib/{abi}/libwebpdecoder.so" in names, f"{apk}: Full missing {abi} libwebpdecoder.so"
         dlls = sorted(n for n in names if n.startswith("assets/modules/") and n.lower().endswith(".dll"))
-        expected_dlls = 17
+        expected_dlls = 18
         assert len(dlls) == expected_dlls, f"{apk}: expected {expected_dlls} DLLs, got {len(dlls)}"
         got_sha = hashlib.sha256(z.read("assets/modules/zumareshandler.dll")).hexdigest()
         assert got_sha == ref_sha, f"{apk}: stale zumareshandler.dll ({got_sha} != {ref_sha})"

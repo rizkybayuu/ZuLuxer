@@ -1,15 +1,15 @@
-# ZuLuxer (v0.1.2)
+# ZuLuxer (v0.1.3)
 
-> **Version:** 0.1.2  
+> **Version:** 0.1.3  
 > **Target Games:** *Zuma Deluxe* v1.0.0.1 (GameHouse / PopCap / Steam / RealArcade / UPX PE Builds) + *Luxor* (`data.mjz` asset package)  
-> **Architecture:** 32-bit x86 Pure-C Dynamic PE Binary Patching + 17 Modular Sidecar DLLs + Native Patch-Time AOT ELF64 Runtime  
+> **Architecture:** 32-bit x86 Pure-C Dynamic PE Binary Patching + 18 Modular Sidecar DLLs + Native Patch-Time AOT ELF64 Runtime  
 > **Project Scope:** Standalone Patcher & Porting Framework for **Zuma Luxor Enhanced**  
 > **Developer:** [Rizky Bayuu](https://github.com/rizkybayuu)  
 > **Repositories:** [GitHub](https://github.com/rizkybayuu/ZuLuxer) | [GitLab](https://gitlab.com/rizkybayuu/ZuLuxer)  
 > **License:** [GPLv3 License (with Interoperability Exception)](LICENSE.md)  
 > **Changelog:** [CHANGELOG.md](CHANGELOG.md)
 
-**ZuLuxer** is a standalone reverse-engineering and modding patcher that transforms a user-owned *Zuma Deluxe* (v1.0.0.1) installation into **Zuma Luxor Enhanced** by combining dynamic PE runtime patching, **17 modular sidecar DLLs**, and user-supplied *Luxor* assets (`data.mjz`).
+**ZuLuxer** is a standalone reverse-engineering and modding patcher that transforms a user-owned *Zuma Deluxe* (v1.0.0.1) installation into **Zuma Luxor Enhanced** by combining dynamic PE runtime patching, **18 modular sidecar DLLs**, and user-supplied *Luxor* assets (`data.mjz`).
 
 Neither this repository nor its release artifacts contain proprietary PopCap or MumboJumbo executables, `.pak` archives, `data.mjz` files, or commercial audio assets. Users must supply their own legal copies of *Zuma Deluxe* and *Luxor* (`data.mjz`).
 
@@ -20,10 +20,10 @@ Neither this repository nor its release artifacts contain proprietary PopCap or 
 | Platform | Supported OS Versions | CPU / ABI & Binary Packaging | Runtime Engine & Key Requirements |
 | :--- | :--- | :--- | :--- |
 | **Windows** | **Windows XP SP3+** (32-bit & 64-bit editions) | **32-bit x86** (`x64` via WoW64); `ZuLuxer.exe` + `modules\*.dll` (`PE Subsystem 5.1`, `-march=i686 -mno-sse -mno-sse2 -mstackrealign`) | Native Win32 PE execution with zero Vista+ static imports, on-demand UAC (`asInvoker`), and INI config (`properties/zucomplexconf.ini`). |
-| **Linux** | Modern **`x86_64` glibc distributions** (Ubuntu, Debian, Fedora, Arch, Void Linux, SteamOS, etc.) | **`x86_64`** (`ZuLuxer.AppImage` or `ZuLuxer-v0.1.2-linux-x86_64-64bit.tar.gz`) | Native **Patch-Time AOT ELF64** (`libzuma_aot.so`) + SDL2 / OpenGL ES 2.0 / GL 2.1 (`0` Wine, `0` Box64, `0` runtime JIT), OpenMPT audio. |
+| **Linux** | Modern **`x86_64` glibc distributions** (Ubuntu, Debian, Fedora, Arch, Void Linux, SteamOS, etc.) | **`x86_64`** (`ZuLuxer.AppImage` or `ZuLuxer-v0.1.3-linux-x86_64-64bit.tar.gz`) | Native **Patch-Time AOT ELF64** (`libzuma_aot.so`) + SDL2 / OpenGL ES 2.0 / GL 2.1 (`0` Wine, `0` Box64, `0` runtime JIT), OpenMPT audio. |
 | **Android** | **Android 8.0+** (`API 26+`, `targetSdk 34`) | Multi-ABI **`arm64-v8a` + `x86_64`** Unified APK (`ZuLuxer.apk`), `16 KB` ELF page-aligned | Native **Patch-Time AOT ELF64** + OpenGL ES 2.0 + OpenMPT/AAudio (`0` Wine/Box64, `0` RWX). |
-| **macOS** | **macOS 11.0+** (`arm64`) / **macOS 10.9+** (`x86_64`) | Native `.app` bundle (`ZuLuxer-v0.1.2-macos-<arch>-64bit.tar.gz`) | Native Cocoa/SDL2 runtime + Patch-Time AOT. Ad-hoc signed. |
-| **iOS** | **iOS 15.0+** | **`arm64`** (`ZuLuxer-v0.1.2-ios-arm64-64bit.ipa`) | Native UIKit/Metal/GLES runtime + bundled sidecar module set. |
+| **macOS** | **macOS 11.0+** (`arm64`) / **macOS 10.9+** (`x86_64`) | Native `.app` bundle (`ZuLuxer-v0.1.3-macos-<arch>-64bit.tar.gz`) | Native Cocoa/SDL2 runtime + Patch-Time AOT. Ad-hoc signed. |
+| **iOS** | **iOS 15.0+** | **`arm64`** (`ZuLuxer-v0.1.3-ios-arm64-64bit.ipa`) | Native UIKit/Metal/GLES runtime + bundled sidecar module set. |
 
 ---
 

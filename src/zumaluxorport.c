@@ -602,14 +602,18 @@ void ZLP_API ZLP_DrawDeferredHoleCovers(void *graphics, void *holemgr) {
 
         zlp_draw_hole_cover(graphics, img, x, y, cel, (double)res);
 
-        if (flash > 0 && g_zlp.fn_set_colorize && g_zlp.fn_set_drawmode &&
-            g_zlp.fn_color_ctor && g_zlp.fn_set_color) {
-            uint8_t color_buf[16];
-            memset(color_buf, 0, sizeof(color_buf));
+        if (flash > 0 && g_zlp.fn_set_colorize && g_zlp.fn_set_drawmode && g_zlp.fn_set_color) {
+            uint32_t color_buf[4];
             if (flash > 255) flash = 255;
+            color_buf[0] = (uint32_t)flash;
+            color_buf[1] = (uint32_t)flash;
+            color_buf[2] = (uint32_t)flash;
+            color_buf[3] = 255u;
             g_zlp.fn_set_colorize(graphics, 1);
             g_zlp.fn_set_drawmode(graphics, 1); /* DRAWMODE_ADDITIVE */
-            void *cp = g_zlp.fn_color_ctor(color_buf, flash, flash, flash);
+            void *cp = g_zlp.fn_color_ctor
+                ? g_zlp.fn_color_ctor(color_buf, flash, flash, flash)
+                : (void *)color_buf;
             g_zlp.fn_set_color(graphics, cp);
             zlp_draw_hole_cover(graphics, img, x, y, cel, (double)res);
             g_zlp.fn_set_drawmode(graphics, 0); /* DRAWMODE_NORMAL */
@@ -963,16 +967,75 @@ static int zlp_decode_drawhole(const uint8_t *fn) {
     return 1;
 }
 
+static int zlp_fn_has_ret_imm16(const uint8_t *code, int max_len, uint16_t imm) {
+    if (!code || IsBadReadPtr(code, (size_t)max_len)) return 0;
+    for (int k = 0; k + 3 <= max_len; ++k) {
+        if (code[k] == 0xC2 && code[k + 1] == (uint8_t)(imm & 0xFFu) &&
+            code[k + 2] == (uint8_t)((imm >> 8) & 0xFFu)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int zlp_is_set_drawmode_fn(const uint8_t *code) {
+    if (!zlp_fn_has_ret_imm16(code, 24, 4)) return 0;
+    for (int k = 0; k + 3 <= 20; ++k) {
+        if ((code[k] == 0x89 && (code[k + 1] == 0x41 || code[k + 1] == 0x51) && code[k + 2] == 0x44)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int zlp_is_set_colorize_fn(const uint8_t *code) {
+    if (!zlp_fn_has_ret_imm16(code, 24, 4)) return 0;
+    for (int k = 0; k + 3 <= 20; ++k) {
+        if ((code[k] == 0x88 && (code[k + 1] == 0x41 || code[k + 1] == 0x51) && code[k + 2] == 0x48)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int zlp_is_set_color_fn(const uint8_t *code) {
+    if (!zlp_fn_has_ret_imm16(code, 48, 4)) return 0;
+    int has_add_ecx_20 = 0;
+    int has_wr_20 = 0, has_wr_2c = 0;
+    for (int k = 0; k + 3 <= 44; ++k) {
+        if (code[k] == 0x83 && code[k + 1] == 0xC1 && code[k + 2] == 0x20) has_add_ecx_20 = 1;
+        if (code[k] == 0x89 && (code[k + 1] & 0xC7) == 0x41) {
+            if (code[k + 2] == 0x20) has_wr_20 = 1;
+            if (code[k + 2] == 0x2C) has_wr_2c = 1;
+        }
+    }
+    return (has_add_ecx_20 || (has_wr_20 && has_wr_2c)) ? 1 : 0;
+}
+
+static int zlp_is_color_ctor_fn(const uint8_t *code) {
+    if (!zlp_fn_has_ret_imm16(code, 48, 12)) return 0;
+    for (int k = 0; k + 7 <= 44; ++k) {
+        if (code[k] == 0xC7 &&
+            (code[k + 1] == 0x40 || code[k + 1] == 0x41 || code[k + 1] == 0x46) &&
+            code[k + 2] == 0x0C &&
+            code[k + 3] == 0xFF && code[k + 4] == 0x00 &&
+            code[k + 5] == 0x00 && code[k + 6] == 0x00) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static int zlp_decode_holemgr_draw(const uint8_t *fn) {
     const uint8_t *p = fn;
     const uint8_t *end = fn + 0xB8;
-    void *e8_targets[12];
+    void *e8_targets[16];
     int e8_count = 0;
 
     while (p < end) {
         if (*p == 0xC2 && p[1] == 0x04 && p[2] == 0x00) break;
         if (*p == 0xE8 && p + 5 <= end) {
-            if (e8_count < 12) e8_targets[e8_count++] = (void *)(p + 5 + rd_i32(p + 1));
+            if (e8_count < 16) e8_targets[e8_count++] = (void *)(p + 5 + rd_i32(p + 1));
             p += 5;
             continue;
         }
@@ -981,43 +1044,53 @@ static int zlp_decode_holemgr_draw(const uint8_t *fn) {
         p += l;
     }
 
-    /* Call order inside HoleMgr::Draw:
-     *   [0] DrawAnimBg (this+0x59 != 0)
-     *   [1] DrawImage  (bg image)
-     *   [2] DrawHole   (first pass)
-     *   [3] SetColorizeImages(1)
-     *   [4] SetDrawMode(1)
-     *   [5] ColorCtor(r,g,b)
-     *   [6] SetColor(&c)
-     *   [7] DrawHole   (additive flash pass)
-     *   [8] SetDrawMode(0)
-     *   [9] SetColorizeImages(0)
-     */
-    if (e8_count < 9) {
+    /* Classify callees by machine-code signature rather than hardcoded array indices:
+     * static binary patchers (e.g. .zcm/.zres code caves at 0x407290) replace one or
+     * more E8 calls with E9 jumps, shifting subsequent e8_targets indices! */
+    if (e8_count < 5) {
         zlp_log("decode_holemgr_draw FAILED: e8_count=%d", e8_count);
         return 0;
     }
-    g_zlp.fn_draw_anim_bg = (ZLP_HoleMgrDrawAnimBgFn)e8_targets[0];
-    /* Detect SetDrawMode (writes dword [ecx+0x44]: 89 41 44) vs SetColorizeImages (writes byte [ecx+0x48]: 88 41 48) */
-    int e3_is_drawmode = 0;
-    if (e8_targets[3]) {
-        const uint8_t *c3 = (const uint8_t *)e8_targets[3];
-        for (int k = 0; k < 10; ++k) {
-            if (c3[k] == 0x89 && c3[k + 1] == 0x41 && c3[k + 2] == 0x44) {
-                e3_is_drawmode = 1;
-                break;
-            }
+    g_zlp.fn_draw_anim_bg = NULL;
+    g_zlp.fn_set_drawmode = NULL;
+    g_zlp.fn_set_colorize = NULL;
+    g_zlp.fn_color_ctor   = NULL;
+    g_zlp.fn_set_color    = NULL;
+
+    for (int i = 0; i < e8_count; ++i) {
+        void *t = e8_targets[i];
+        if (!t || t == (void *)g_zlp.fn_holemgr_drawhole || t == (void *)g_zlp.fn_draw_img) {
+            continue;
+        }
+        const uint8_t *code = (const uint8_t *)t;
+        if (!g_zlp.fn_set_drawmode && zlp_is_set_drawmode_fn(code)) {
+            g_zlp.fn_set_drawmode = (ZLP_SetBoolFn)t;
+        } else if (!g_zlp.fn_set_colorize && zlp_is_set_colorize_fn(code)) {
+            g_zlp.fn_set_colorize = (ZLP_SetBoolFn)t;
+        } else if (!g_zlp.fn_color_ctor && zlp_is_color_ctor_fn(code)) {
+            g_zlp.fn_color_ctor = (ZLP_ColorCtorFn)t;
+        } else if (!g_zlp.fn_set_color && zlp_is_set_color_fn(code)) {
+            g_zlp.fn_set_color = (ZLP_SetColorFn)t;
+        } else if (i == 0 && !g_zlp.fn_draw_anim_bg) {
+            g_zlp.fn_draw_anim_bg = (ZLP_HoleMgrDrawAnimBgFn)t;
         }
     }
-    if (e3_is_drawmode) {
-        g_zlp.fn_set_drawmode = (ZLP_SetBoolFn)e8_targets[3];
-        g_zlp.fn_set_colorize = (ZLP_SetBoolFn)e8_targets[4];
-    } else {
-        g_zlp.fn_set_colorize = (ZLP_SetBoolFn)e8_targets[3];
-        g_zlp.fn_set_drawmode = (ZLP_SetBoolFn)e8_targets[4];
+
+    zlp_log("decode_holemgr_draw (e8=%d): anim_bg=%p drawmode=%p colorize=%p color_ctor=%p set_color=%p",
+            e8_count,
+            (void *)g_zlp.fn_draw_anim_bg,
+            (void *)g_zlp.fn_set_drawmode,
+            (void *)g_zlp.fn_set_colorize,
+            (void *)g_zlp.fn_color_ctor,
+            (void *)g_zlp.fn_set_color);
+
+    if (!g_zlp.fn_set_drawmode || !g_zlp.fn_set_colorize || !g_zlp.fn_set_color) {
+        zlp_log("decode_holemgr_draw WARN: incomplete Graphics helpers (flash pass disabled safely)");
+        g_zlp.fn_set_drawmode = NULL;
+        g_zlp.fn_set_colorize = NULL;
+        g_zlp.fn_color_ctor   = NULL;
+        g_zlp.fn_set_color    = NULL;
     }
-    g_zlp.fn_color_ctor   = (ZLP_ColorCtorFn)e8_targets[5];
-    g_zlp.fn_set_color    = (ZLP_SetColorFn)e8_targets[6];
     return 1;
 }
 
@@ -1201,10 +1274,31 @@ static int zlp_install_hooks(void) {
                     ? "55 8B EC 51 D9 EE 56 8B 35 ?? ?? ?? ?? D9 45 14 8B 46 24"
                     : "55 8B EC D9 EE 56 8B 35 ?? ?? ?? ?? D9 45 14 8B 46 24",
                 "HoleMgr::PlaceHole (VC80)", zlp_log);
+            if (!pPlaceHole) {
+                uint8_t *body = (uint8_t *)zhu_find_first_pattern(
+                    "56 8B 35 ?? ?? ?? ?? D9 45 14 8B 46 24",
+                    "HoleMgr::PlaceHole body (VC80)", zlp_log);
+                if (body && body >= text_base + 7 && body < text_base + text_size) {
+                    if (body[-6] == 0xE9u || (body[-6] == 0x55u && body[-5] == 0x8Bu && body[-4] == 0xECu)) {
+                        pPlaceHole = body - 6;
+                    } else if (body[-7] == 0xE9u || (body[-7] == 0x55u && body[-6] == 0x8Bu && body[-5] == 0xECu)) {
+                        pPlaceHole = body - 7;
+                    }
+                }
+            }
         } else {
-            pPlaceHole = (uint8_t *)zhu_find_first_pattern(
-                "55 8B EC D9 45 14 56 8B 35 ?? ?? ?? ?? D8 15",
-                "HoleMgr::PlaceHole (VC70 fallback)", zlp_log);
+            /* STAGE2_HOLE_HOOK3 patches bytes 0..5 with E9 <rel32> 90; match intact body at +6 first */
+            uint8_t *body = (uint8_t *)zhu_find_first_pattern(
+                "56 8B 35 ?? ?? ?? ?? D8 15 ?? ?? ?? ?? 8B 46 04",
+                "HoleMgr::PlaceHole body (VC70)", zlp_log);
+            if (body && body >= text_base + 6 && body < text_base + text_size &&
+                (body[-6] == 0xE9u || (body[-6] == 0x55u && body[-5] == 0x8Bu && body[-4] == 0xECu))) {
+                pPlaceHole = body - 6;
+            } else {
+                pPlaceHole = (uint8_t *)zhu_find_first_pattern(
+                    "55 8B EC D9 45 14 56 8B 35 ?? ?? ?? ?? D8 15",
+                    "HoleMgr::PlaceHole (VC70 fallback)", zlp_log);
+            }
         }
     }
     if (pPlaceHole) {

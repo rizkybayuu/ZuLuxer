@@ -476,7 +476,7 @@ bool zc_restore_vanilla(const char *target_zuma_dir, zc_log_fn logger) {
         "zumareshandler.dll", "zumapriority.dll", "zumablends.dll", "zumapathattr.dll",
         "zumaextraoption.dll", "zumacolorblind.dll", "zumablindcolor.dll",
         "zumaerrorreport.dll", "zumaextraskin.dll", "zumacustompath.dll",
-        "zumacolorramp.dll", "zumaluxorport.dll", "zumaextraadv.dll",
+        "zumacolorramp.dll", "zumaluxorport.dll", "zumaextraadv.dll", "zumapopup.dll",
         "zumawebpbg.dll", "zumawebpsprite.dll", "zumapriolayer.dll",
         "zumaextrapath.dll"
     };
@@ -779,8 +779,10 @@ bool zc_pe_patch_game(const zc_patch_options_t *opts, zc_patch_result_t *out_res
     logger("[ASSETS] Deploying game XML definitions and visual assets...");
     zc_asset_patch_xml_and_media(opts->target_zuma_dir, opts->is_lite, opts->official_spheres, opts->comp_checked, opts->full_game_mode, allow_customres, target_w, target_h, logger);
 
-    if (!opts->full_game_mode) {
+    if (!opts->full_game_mode && (target_w != 640 || target_h != 480)) {
         zc_generate_populated_layout_xml(opts->target_zuma_dir, target_w, target_h, logger);
+    } else if (!opts->full_game_mode) {
+        logger("[ASSETS] Preserved native 640x480 properties\\layout.xml (ZuLuxer InGameHUD & LoadingPopup).");
     } else {
         logger("[ASSETS] Preserved Full-Game properties\\layout.xml (fixed hardcoded Full-Game layout).");
     }

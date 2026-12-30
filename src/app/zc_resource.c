@@ -135,6 +135,7 @@ bool zc_resource_extract_sidecars(const char *target_zuma_dir, bool is_lite, con
         { IDR_DLL_CUSTOMPATH,  "zumacustompath.dll", false, 142 },
         { IDR_DLL_LUXORPORT,   "zumaluxorport.dll",  false, 144 },
         { IDR_DLL_EXTRAADV,    "zumaextraadv.dll",   false, 145 },
+        { IDR_DLL_POPUP,       "zumapopup.dll",      false, 146 },
         { IDR_DLL_EXTRACOLOR,  "zumaextracolor.dll", false, 1 },
     };
 

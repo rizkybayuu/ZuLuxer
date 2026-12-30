@@ -888,20 +888,21 @@ bool zc_generate_populated_layout_xml(
     fprintf(f_out, "    <!-- ===================================================================== -->\r\n");
     fprintf(f_out, "    <!-- 11. In-Game HUD & Menubar Typography                                  -->\r\n");
     fprintf(f_out, "    <!-- ===================================================================== -->\r\n");
-    fprintf(f_out, "    <InGameHUD>\r\n");
+    fprintf(f_out, "    <InGameHUD space=\"%dx%d\">\r\n", target_w, target_h);
     fprintf(f_out, "        <LevelBanner offsetX=\"%d\" offsetY=\"%d\" />\r\n", ZC_SC(40), ZC_SC(40));
     fprintf(f_out, "        <LivesBanner centerX=\"%d\" centerY=\"%d\" />\r\n", ZC_SC(320), ZC_SC(240));
     fprintf(f_out, "        <Menubar livesX=\"%d\" stageCX=\"%d\" scoreRX=\"%d\" zumaX=\"%d\" menuX=\"%d\" />\r\n",
             ZC_SC(28), ZC_SC(200), ZC_SC(360), ZC_SC(409), ZC_SC(540));
-    fprintf(f_out, "        <LivesPos x=\"%d\" y=\"%d\" spacing=\"%d\" />\r\n", ZC_SC(28), ZC_SC(6), ZC_SC(26));
+    fprintf(f_out, "        <LivesPos x=\"%d\" y=\"%d\" spacing=\"%d\" overflowY=\"%d\" labelY=\"%d\" />\r\n",
+            ZC_SC(28), ZC_SC(5), ZC_SC(26), ZC_SC(26), ZC_SC(23));
     fprintf(f_out, "        <StageName centerX=\"%d\" y=\"%d\" font=\"Cancun12\" color=\"#FFF000\" />\r\n",
-            ZC_SC(200), ZC_SC(8));
+            ZC_SC(200), ZC_SC(23));
     fprintf(f_out, "        <ScoreText rightX=\"%d\" y=\"%d\" font=\"Cancun12\" color=\"#FFF000\" />\r\n",
-            ZC_SC(360), ZC_SC(8));
+            ZC_SC(360), ZC_SC(25));
     fprintf(f_out, "        <ProgressBar x=\"%d\" y=\"%d\" w=\"%d\" h=\"%d\" />\r\n",
-            ZC_SC(409), ZC_SC(2), ZC_SC(178), ZC_SC(24));
+            ZC_SC(409), ZC_SC(2), ZC_SC(62), ZC_SC(23));
     fprintf(f_out, "        <MenuBtn x=\"%d\" y=\"%d\" w=\"%d\" h=\"%d\" />\r\n",
-            ZC_SC(540), ZC_SC(4), ZC_SC(67), ZC_SC(27));
+            ZC_SC(540), ZC_SC(5), ZC_SC(99), ZC_SC(28));
     fprintf(f_out, "        <MenubarMargins top=\"50\" bottom=\"100\" left=\"200\" right=\"150\" />\r\n");
     fprintf(f_out, "    </InGameHUD>\r\n\r\n");
 
@@ -1013,6 +1014,20 @@ bool zc_generate_populated_layout_xml(
     fprintf(f_out, "        <BodyTop offsetX=\"%d\" offsetY=\"%d\" rotCenterX=\"%d\" rotCenterY=\"%d\" />\r\n",
             coords.frog_body_top_offset_x, coords.frog_body_top_offset_y, coords.frog_body_top_rot_x, coords.frog_body_top_rot_y);
     fprintf(f_out, "    </FrogShooter>\r\n");
+    fprintf(f_out, "    <!-- ===================================================================== -->\r\n");
+    fprintf(f_out, "    <!-- 21. Loading Screen Tips Popup Layout (zumapopup.dll)                  -->\r\n");
+    fprintf(f_out, "    <!-- ===================================================================== -->\r\n");
+    fprintf(f_out, "    <LoadingPopup space=\"640x480\" visible=\"true\" random=\"true\" delayMs=\"1500\" durationMs=\"7000\" pauseOnHover=\"true\">\r\n");
+    fprintf(f_out, "        <Panel x=\"77\" y=\"200\" w=\"486\" h=\"150\" frameScale=\"0.67\" />\r\n");
+    fprintf(f_out, "        <Header titleX=\"36\" titleY=\"20\" statusRightPad=\"32\" dividerDy=\"4\" visible=\"true\" />\r\n");
+    fprintf(f_out, "        <Medallion size=\"32\" offsetX=\"30\" visible=\"true\" />\r\n");
+    fprintf(f_out, "        <Body lineGap=\"15\" textOffsetX=\"12\" />\r\n");
+    fprintf(f_out, "        <PrevButton w=\"47\" h=\"43\" trimV=\"5\" offsetX=\"20\" bottomPad=\"24\" hitSlop=\"8\" visible=\"true\" />\r\n");
+    fprintf(f_out, "        <NextButton w=\"47\" h=\"43\" trimV=\"5\" gap=\"-4\" hitSlop=\"8\" visible=\"true\" />\r\n");
+    fprintf(f_out, "        <CloseButton w=\"47\" h=\"43\" trimV=\"5\" rightPad=\"23\" bottomPad=\"24\" hitSlop=\"8\" visible=\"true\" />\r\n");
+    fprintf(f_out, "        <TimerBar h=\"5\" gap=\"12\" visible=\"true\" />\r\n");
+    fprintf(f_out, "        <TipsPill x=\"532\" y=\"10\" w=\"96\" h=\"43\" trimV=\"5\" hitSlop=\"8\" visible=\"true\" />\r\n");
+    fprintf(f_out, "    </LoadingPopup>\r\n");
     fprintf(f_out, "</Layout>\r\n");
 
 #undef ZC_SC

@@ -1,6 +1,6 @@
 # iOS / iPadOS Native Shell (`compat/ios/`)
 
-Unified single-app iOS/iPadOS shell for **ZuLuxer v0.1.2** (converting legal **Zuma Deluxe** + **Luxor** `data/data.mjz` into **Zuma Luxor Enhanced** at native `640x480`), reusing `compat/common/`, `compat/native_runtime/`, and shared Clay UI.
+Unified single-app iOS/iPadOS shell for **ZuLuxer v0.1.3** (converting legal **Zuma Deluxe** + **Luxor** `data/data.mjz` into **Zuma Luxor Enhanced** at native `640x480`), reusing `compat/common/`, `compat/native_runtime/`, and shared Clay UI.
 
 ## Supported OS Range & Stack
 - **Architectures**: `arm64` (iPhone & iPad; unsigned/sideloadable `.ipa` for device, `arm64` `.app` for Simulator)

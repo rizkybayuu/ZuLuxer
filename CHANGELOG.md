@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v0.1.3] - 2026-12-30
+
+### Added
+- **Sidecar #18 - Loading-Screen Tips Popup (`zumapopup.dll`)**:
+  - Added the 9-slice loading-screen tips popup with delayed appearance, randomized tips, hover-pause, `<` / `>` / `X` controls, gold countdown timer bar, collapsible `? TIPS` Cancun pill on 4:3 screens, and `<LoadingPopup>` configuration in `assets/properties/layout.xml`.
+  - Automatic sprite visual-bounds detection (`detect_btn_visual_bounds`) detects compact Luxor buttons (`vis_h=27 <= 34`) and renders them as an unchopped 1-band horizontal 3-slice with optical centering (zero vertical cliff or clipped bottom border).
+- **Android & iOS Synchronous Native Crash Catcher & Error Report UI (`zuma_runner_jni.c`, `zc_win32_native.{h,c}`, `zc_ios_glview.m`)**:
+  - Added ART `libsigchain`-safe `SIGSEGV`/`SIGBUS`/`SIGFPE`/`SIGILL` handlers on Android emulator and worker threads, capturing live ARM64 AOT guest registers + faulting module RVA, writing `crash.txt`, and triggering `showErrorReportDialog`.
+  - Added pure-POSIX synchronous fault capture (`SIGSEGV`/`SIGBUS`/`SIGFPE`/`SIGILL` + `sigaltstack` + `sigsetjmp`) and native `UIAlertController` crash dialog (with Copy Crash Log) on iOS (`zc_ios_glview.m`).
+- **Android ADPF Performance Hinting (`zuma_runner_jni.c`)**:
+  - Dynamically integrates `APerformanceHintManager` (`libandroid.so`, API 33+, `16.67 ms` target) for consistent 60 FPS scheduling.
+- **Documentation (`docs/sidecar_dll_overview.md`)**:
+  - Updated full `18`-module `ZuLuxer` architecture table with `ImageBase` map including `zumaluxorport.dll`, `zumaextraadv.dll`, and `zumapopup.dll`.
+
+### Changed
+- **ARM64 / Native Runtime Performance Overhaul (`ZC_AOT_BUNDLE_VERSION = 7`)**:
+  - Separated all `18` sidecar preferred `ImageBase` addresses (`0` overlaps), extended `zc_aot_compiler.c` (`.reloc` auto-seeding, `0x53`/`0x52` prologues, `8B 41` thunks, post-trampoline resumes), and added ARM64 `0xF7 /4,/5,/6,/7` (`MUL`/`IMUL`/`DIV`/`IDIV`) + x86_64 `0xF7 /4,/5` emitters.
+  - Added `DDImage` (`va_dd_img_vt`) acceleration in `MemoryImage::Blt`/`FillRect`/`StretchBlt`/`BltRotated` (eliminating ~192M guest instructions per level startup/outro), native ARM64 `hook_BgStars_UpdateLoop`, ARM64 NEON `pal8` `NormalBlt`/`StretchBlt`/`axis0` `BltRotated` + shadow darkening, GLES `.bgr` shader swizzle + double-buffered framebuffer swap, and `zumapathattr.dll` pointer caching + fast early-returns (sustained locked `~60 FPS` on Android ARM64).
+
+### Fixed
+- **Pyramid Danger/Eat Flash Crash (`zumaluxorport.dll`, `SIGSEGV` @ `0x00447850`)**:
+  - Replaced fragile hardcoded `e8_targets[3..6]` indexing in `zlp_decode_holemgr_draw()` (which shifted by 1 when `.zcm`/`.zres` code-caves patched `HoleMgr::Draw` at `0x00407290`, causing `fn_color_ctor` to invoke `Graphics::SetColor` with integer `flash` as a pointer) with bytecode signature classification for `SetDrawMode`, `SetColorizeImages`, `Color::Color`, `SetColor`, and `DrawAnimBg`, plus direct `Color` buffer initialization in `ZLP_DrawDeferredHoleCovers()`.
+- **Pyramid Cutout Preservation During Level Outro (`zumaluxorport.dll`)**:
+  - Hooked `HoleMgr::Draw` to re-draw priority `1..9` foreground cutouts via `ZPR_DrawOverlaysRange` during non-playing states (Win/Outro, Pause, Transitions) and hooked `HoleMgr::PlaceHole` (`0x00402860`) for directional multi-curve bitmasks with zero warnings.
+- **Dialog Header Font Corruption (`zl_luxor_synth.c`)**:
+  - Added `zl_load_deployed_font_src()` so Luxor gradient font synthesis reads deployed base font assets cleanly without corrupting dialog header glyphs.
+- **`InGameHUD` Top-Bar Alignment (`assets/properties/layout.xml`)**:
+  - Centered `StageName` (`y=23`), `ScoreText` (`y=25`), and `MenuBtn` (`y=5`) cleanly inside the 480p blue HUD ribbon (`y=5..30`).
+- **`WayPointMgr::CalcPerp` Crash Guard (`0x004074B4`, `zumapathattr.dll`)**: Added empty/OOB guards across `CalcPerp`, `CalcAvgRotation`, `GetPerp`, and `GetRot`.
+- **Android Module Checker Parity**: Fixed mismatched/false-missing DLL detection on Android by aligning the `18`-module `ZuLuxer` checker list (`zumaextraadv.dll`, `zumapopup.dll`) identically with PC.
+- **Android & iOS Screen Recording, Discord Streaming, Game Mode & Touch Input**: Unified streaming stability, Game Mode, unblocked top-edge buttons (`WindowInsetsController` + `SHORT_EDGES` + `KEYCODE_BACK -> VK_ESCAPE`), and hover-on-press / release-on-tap + 420 ms long-press right-click touch controls.
+
 ## [v0.1.2] - 2026-12-29
 
 ### Fixed

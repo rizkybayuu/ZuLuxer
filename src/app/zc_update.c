@@ -3335,7 +3335,7 @@ static LRESULT CALLBACK AboutModalWndProc(HWND hwnd, UINT msg, WPARAM wParam, LP
                 { "Target Game:",       "PopCap Zuma Deluxe (1.0 / 1.1.0.0)" },
                 { "UI Layout Engine:",  "Clay UI by Nic Barker (zlib License)" },
                 { "Display & Media:",   (data && data->is_lite) ? "Any W x H Resolution, Dynamic Widescreen UI Layout, 32-bit RGBA" : "Any W x H Resolution, Universal WebP Loader & Player, Stacked Overlays, 32-bit RGBA" },
-                { "Engine Expansion:",  "17 Curated DLLs: zumadllchecker, zumaextracolor (7-Color Luxor), zumapriority, zumablends (33 Affinity Blends), zumacustommap, zumacplxcredit (Luxor Credits), zumatestingkit, zumadisplay, zumareshandler, zumapathattr, zumaextraoption, zumacolorblind (7-Color), zumaerrorreport, zumaextraskin, zumacustompath, zumaluxorport, zumaextraadv." },
+                { "Engine Expansion:",  "18 Curated DLLs: zumadllchecker, zumaextracolor (7-Color Luxor), zumapriority, zumablends (33 Affinity Blends), zumacustommap, zumacplxcredit (Luxor Credits), zumatestingkit, zumadisplay, zumareshandler, zumapathattr, zumaextraoption, zumacolorblind (7-Color), zumaerrorreport, zumaextraskin, zumacustompath, zumaluxorport, zumaextraadv, zumapopup." },
                 { "Software License:",  "GPLv3 License (Copyleft Open Source)" },
                 { "Copyright:",         "Copyright (c) 2026 Rizky Bayuu. All rights reserved." }
             };

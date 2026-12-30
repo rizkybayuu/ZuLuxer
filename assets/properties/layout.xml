@@ -202,7 +202,7 @@
         <StageName centerX="200" y="23" font="Cancun12" color="#FFF000" />
         <ScoreText rightX="360" y="25" font="Cancun12" color="#FFF000" />
         <ProgressBar x="409" y="2" w="62" h="23" />
-        <MenuBtn x="540" y="3" w="99" h="28" />
+        <MenuBtn x="540" y="5" w="99" h="28" />
         <MenubarMargins top="50" bottom="100" left="200" right="150" />
     </InGameHUD>
 
@@ -345,4 +345,18 @@
         <BodyBottom />
         <BodyTop />
     </FrogShooter>
+    <!-- ===================================================================== -->
+    <!-- 21. Loading Screen Tips Popup Layout (zumapopup.dll)                  -->
+    <!-- ===================================================================== -->
+    <LoadingPopup space="640x480" visible="true" random="true" delayMs="1500" durationMs="7000" pauseOnHover="true">
+        <Panel x="77" y="200" w="486" h="150" frameScale="0.67" />
+        <Header titleX="36" titleY="20" statusRightPad="32" dividerDy="4" visible="true" />
+        <Medallion size="32" offsetX="30" visible="true" />
+        <Body lineGap="15" textOffsetX="12" />
+        <PrevButton w="47" h="43" trimV="5" offsetX="20" bottomPad="24" hitSlop="8" visible="true" />
+        <NextButton w="47" h="43" trimV="5" gap="-4" hitSlop="8" visible="true" />
+        <CloseButton w="47" h="43" trimV="5" rightPad="23" bottomPad="24" hitSlop="8" visible="true" />
+        <TimerBar h="5" gap="12" visible="true" />
+        <TipsPill x="532" y="10" w="96" h="43" trimV="5" hitSlop="8" visible="true" />
+    </LoadingPopup>
 </Layout>

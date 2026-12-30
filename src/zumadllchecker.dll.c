@@ -64,7 +64,7 @@ static void zdc_log_f(const char *fmt, ...)
 #endif
 
 #ifndef ZUCOMPLELUXE_VERSION
-#define ZUCOMPLELUXE_VERSION "v0.1.2"
+#define ZUCOMPLELUXE_VERSION "v0.1.3"
 #endif
 
 #ifndef TARGET_W
@@ -109,14 +109,15 @@ static ModuleDep g_modules[] = {
     { "zumacustompath.dll",  "zumacustompath.dll",  "Relative Level Asset Path Engine",        false, false, false, true,  {0}, {0}, false },
     { "zumaluxorport.dll",   "zumaluxorport.dll",   "Luxor Pyramid Z-Order & Danger Engine",   true,  false, false, true,  {0}, {0}, false },
     { "zumaextraadv.dll",    "zumaextraadv.dll",    "Extra Adventure Progression Engine",      true,  false, false, true,  {0}, {0}, false },
-    /* Category 3: Resolution & Display Driver Modules (15..16) */
+    { "zumapopup.dll",       "zumapopup.dll",       "Loading Screen Tips Popup Engine",        false, false, false, true,  {0}, {0}, false },
+    /* Category 3: Resolution & Display Driver Modules (16..17) */
     { "zumadisplay.dll",     "zumadisplay.dll",     "Display & Window Driver (F11/DD)",      false, false, false, true,  {0}, {0}, false },
     { "zumareshandler.dll",  "zumareshandler.dll",  "Resolution & UI Layout Patcher",        false, false, false, true,  {0}, {0}, false }
 };
 
 #define MODULE_COUNT           ((int)(sizeof(g_modules) / sizeof(g_modules[0])))
-#define GAMEPLAY_MODULE_COUNT  15
-#define RES_MODULE_START       15
+#define GAMEPLAY_MODULE_COUNT  16
+#define RES_MODULE_START       16
 #define RES_MODULE_COUNT       2
 
 typedef struct {
@@ -448,8 +449,9 @@ static const int k_mod_to_compmask_idx[MODULE_COUNT] = {
     142, /* 12: zumacustompath.dll  */
     144, /* 13: zumaluxorport.dll   */
     145, /* 14: zumaextraadv.dll    */
-      7, /* 15: zumadisplay.dll     */
-      8  /* 16: zumareshandler.dll  */
+    146, /* 15: zumapopup.dll       */
+      7, /* 16: zumadisplay.dll     */
+      8  /* 17: zumareshandler.dll  */
 };
 
 static void LoadCheckerConfigFromInf(void) {

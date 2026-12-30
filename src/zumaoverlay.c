@@ -378,11 +378,11 @@ static volatile LONG g_total_children = 0;
 static CRITICAL_SECTION g_cs;
 static int g_cs_init = 0;
 
-static __thread int   t_overlay_loading  = 0;
-static __thread int   t_overlay_drawing  = 0;
-static __thread int   t_in_drawscreen    = 0;
-static __thread void *t_loadlevel_bg_dst = NULL;
-static __thread void *t_loadlevel_bg_src = NULL;
+static int   t_overlay_loading  = 0;
+static int   t_overlay_drawing  = 0;
+static int   t_in_drawscreen    = 0;
+static void *t_loadlevel_bg_dst = NULL;
+static void *t_loadlevel_bg_src = NULL;
 
 static void *s_captured_app = NULL;
 
@@ -783,6 +783,7 @@ static void draw_overlays_common(
     const ZBL_Rect *dst_r, const ZBL_Rect *src_r)
 {
     if (!g || !parent_img || t_overlay_drawing > 0) return;
+    if (g_total_parents == 0 && !t_loadlevel_bg_dst && s_hk_loadlevel_blit.installed) return;
     if (g_total_parents == 0 && t_in_drawscreen) return;
 
     int is_loadlevel_bg = 0;

@@ -38,7 +38,7 @@ jobs:
             zumadisplay.dll zumareshandler.dll zumapriority.dll zumablends.dll
             zumapathattr.dll zumaextraoption.dll zumacolorblind.dll zumaerrorreport.dll
             zumaextraskin.dll zumacustompath.dll zumaextracolor.dll zumaluxorport.dll
-            zumaextraadv.dll
+            zumaextraadv.dll zumapopup.dll
           )
           AUDIT_ARGS=("ZuLuxer.exe")
           for m in "${MODULES[@]}"; do
@@ -198,7 +198,7 @@ jobs:
           done
           DLL_COUNT=$(find "$APP/Contents/Resources/assets/modules" -name '*.dll' | wc -l | tr -d ' ')
           echo "Bundled sidecar DLL count: $DLL_COUNT"
-          test "$DLL_COUNT" -eq 17
+          test "$DLL_COUNT" -eq 18
           codesign --verify --deep --strict "$APP"
           echo "=== CLI smoke checks ==="
           run_with_sample() {
@@ -268,7 +268,7 @@ jobs:
           lipo -info compat/ios/build/full_device/ZuLuxer.app/ZuLuxer
           DLL_COUNT=$(unzip -Z1 "$IPA" | grep -c '^Payload/ZuLuxer.app/assets/modules/.*\.dll$' || true)
           echo "Bundled sidecar DLL count in IPA: $DLL_COUNT"
-          test "$DLL_COUNT" -eq 17
+          test "$DLL_COUNT" -eq 18
           unzip -l "$IPA" | head -n 30
 
       - name: Build and live-test on iOS Simulator (screenshot + logs)

@@ -4,7 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 REPO_BUILD_DIR="$SCRIPT_DIR/build"
-VERSION="v0.1.2"
+VERSION="v0.1.3"
 
 mkdir -p "$REPO_BUILD_DIR"
 WORK_PROBE="$REPO_BUILD_DIR/.exec_probe_$$"
@@ -93,7 +93,7 @@ stage_runtime_assets() {
         "zumapriority.dll" "zumablends.dll" "zumapathattr.dll"
         "zumaextraoption.dll" "zumacolorblind.dll" "zumaerrorreport.dll"
         "zumaextraskin.dll" "zumacustompath.dll" "zumaluxorport.dll"
-        "zumaextraadv.dll" "zumaextracolor.dll"
+        "zumaextraadv.dll" "zumapopup.dll" "zumaextracolor.dll"
     )
     local DLL_LIST_LITE=(
         "zumadllchecker.dll" "zumacustommap.dll" "zumacplxcredit.dll"
@@ -101,7 +101,7 @@ stage_runtime_assets() {
         "zumapriority.dll" "zumablends.dll" "zumapathattr.dll"
         "zumaextraoption.dll" "zumacolorblind.dll" "zumaerrorreport.dll"
         "zumaextraskin.dll" "zumacustompath.dll" "zumaluxorport.dll"
-        "zumaextraadv.dll" "zumaextracolor.dll"
+        "zumaextraadv.dll" "zumapopup.dll" "zumaextracolor.dll"
     )
 
     local -a WANTED=()

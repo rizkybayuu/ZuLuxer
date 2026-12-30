@@ -502,7 +502,8 @@ static const struct {
     { 142, "zumacustompath.dll"  },
     { 143, "zumacolorramp.dll"   },
     { 144, "zumaluxorport.dll"   },
-    { 145, "zumaextraadv.dll"    }
+    { 145, "zumaextraadv.dll"    },
+    { 146, "zumapopup.dll"       }
 };
 
 static bool dir_exists_unlocked(const char *path) {
@@ -1267,8 +1268,8 @@ void zc_patcher_app_init(bool is_lite, const char *config_dir, const char *defau
     sanitize_omitted_components();
 
     log_unlocked(is_lite
-                 ? "ZuLuxer Lite v0.1.2 initialized."
-                 : "ZuLuxer v0.1.2 initialized.");
+                 ? "ZuLuxer Lite v0.1.3 initialized."
+                 : "ZuLuxer v0.1.3 initialized.");
     emit_folder_inspection_logs_unlocked(true);
     s_ui.ui_dirty = true;
     s_ui.initialized = true;
@@ -2591,6 +2592,24 @@ void zc_patcher_app_on_scroll(float px_x, float px_y, float dx, float dy) {
     clamp_scrolls_unlocked();
     pthread_mutex_unlock(&s_lock);
 }
+
+void zc_patcher_app_on_right_click(float px_x, float px_y) {
+    float sc = zc_clay_gles_ui_scale();
+    if (sc <= 0.1f) sc = 1.0f;
+    float lx = px_x / sc;
+    float ly = px_y / sc;
+    pthread_mutex_lock(&s_lock);
+    s_ui.hover_lx = lx;
+    s_ui.hover_ly = ly;
+    s_ui.has_hover = true;
+    if (s_ui.open_menu != ZC_OPEN_MENU_NONE || s_ui.open_dropdown != ZC_DROPDOWN_NONE) {
+        s_ui.open_menu = ZC_OPEN_MENU_NONE;
+        s_ui.open_dropdown = ZC_DROPDOWN_NONE;
+        s_ui.ui_dirty = true;
+    }
+    pthread_mutex_unlock(&s_lock);
+}
+
 
 bool zc_patcher_app_on_back_pressed(void) {
     bool consumed = false;
@@ -5858,7 +5877,7 @@ static void declare_modal_card_contents_unlocked(const zc_palette_t *th, float m
                             "PopCap Zuma Deluxe (1.0 / 1.1.0.0) + Luxor (data/data.mjz)",
                             "Clay UI by Nic Barker (zlib License)",
                             "640x480 Patch-Only + Pure-C MJZ0 Synthesizer + 12-frame Luxor Pyramid",
-                            "22 Active DLLs (incl. zumaluxorport.dll, zumaextraadv.dll, 7-color zumaextracolor.dll): zumadllchecker, zumaextracolor, zumaextracurve, zumapriority, zumablends, zumacustommap, zumacplxcredit, zumatestingkit, zumadisplay, zumareshandler, zumapathattr, zumawebploader, zumawebpplayer, zumaoverlay, zumatransition, zumaextraoption, zumacolorblind, zumaerrorreport, zumaextraskin, zumacustompath, zumaluxorport, zumaextraadv",
+                            "18 Curated DLLs (incl. zumaluxorport.dll, zumaextraadv.dll, zumapopup.dll, 7-color zumaextracolor.dll): zumadllchecker, zumacplxcredit, zumacustommap, zumatestingkit, zumaextracolor, zumapriority, zumablends, zumapathattr, zumaextraoption, zumacolorblind, zumaerrorreport, zumaextraskin, zumacustompath, zumaluxorport, zumaextraadv, zumapopup, zumadisplay, zumareshandler",
                             "GPLv3 License (Copyleft Open Source)",
                             "Copyright (c) 2026 Rizky Bayuu. All rights reserved."
                         };
@@ -5867,7 +5886,7 @@ static void declare_modal_card_contents_unlocked(const zc_palette_t *th, float m
                                   { .textColor = th->text_accent_blue, .fontSize = 17, .fontId = ZC_FONT_BOLD });
                         CLAY_TEXT(CLAY_STRING("Zuma Deluxe + Luxor -> Zuma Luxor Enhanced Patcher"),
                                   { .textColor = th->text_primary, .fontSize = 12, .fontId = ZC_FONT_BOLD });
-                        CLAY_TEXT(CLAY_STRING("Version v0.1.2"),
+                        CLAY_TEXT(CLAY_STRING("Version v0.1.3"),
                                   { .textColor = th->text_accent_green, .fontSize = 11, .fontId = ZC_FONT_MONO_BOLD });
                         CLAY_TEXT(cs(a_desc), { .textColor = th->text_secondary, .fontSize = 11, .fontId = ZC_FONT_REGULAR, .wrapMode = CLAY_TEXT_WRAP_WORDS });
                         CLAY(CLAY_ID("ZCAboutCard"), {
@@ -5970,7 +5989,7 @@ static void declare_modal_card_contents_unlocked(const zc_palette_t *th, float m
                                           { .textColor = th->text_accent_blue, .fontSize = 17, .fontId = ZC_FONT_BOLD });
                                 CLAY_TEXT(CLAY_STRING("Zuma Deluxe + Luxor -> Zuma Luxor Enhanced Patcher"),
                                           { .textColor = th->text_primary, .fontSize = 12, .fontId = ZC_FONT_BOLD });
-                                CLAY_TEXT(CLAY_STRING("Version v0.1.2"),
+                                CLAY_TEXT(CLAY_STRING("Version v0.1.3"),
                                           { .textColor = th->text_accent_green, .fontSize = 11, .fontId = ZC_FONT_MONO_BOLD });
                             }
                         }
@@ -6269,7 +6288,7 @@ static void declare_modal_card_contents_unlocked(const zc_palette_t *th, float m
                             snprintf(s_ui.str_upd_hdr, sizeof(s_ui.str_upd_hdr), "Update Available: %s",
                                      s_ui.upd_tag[0] ? s_ui.upd_tag : "New Release");
                         } else if (s_ui.upd_state == 2) {
-                            snprintf(s_ui.str_upd_hdr, sizeof(s_ui.str_upd_hdr), "You are up to date (v0.1.2)");
+                            snprintf(s_ui.str_upd_hdr, sizeof(s_ui.str_upd_hdr), "You are up to date (v0.1.3)");
                         } else if (s_ui.upd_state == 1) {
                             snprintf(s_ui.str_upd_hdr, sizeof(s_ui.str_upd_hdr), "Checking for Updates...");
                         } else if (s_ui.upd_state == 5) {
@@ -6740,7 +6759,7 @@ void zc_patcher_app_draw_frame(float dt_sec) {
                     .cornerRadius = CLAY_CORNER_RADIUS(4),
                     .border = { .width = CLAY_BORDER_OUTSIDE(1), .color = th->card_border }
                 }) {
-                    CLAY_TEXT(CLAY_STRING("v0.1.2"), {
+                    CLAY_TEXT(CLAY_STRING("v0.1.3"), {
                         .textColor = th->text_accent_blue, .fontSize = 12, .fontId = ZC_FONT_MONO_BOLD, .wrapMode = CLAY_TEXT_WRAP_NONE
                     });
                 }

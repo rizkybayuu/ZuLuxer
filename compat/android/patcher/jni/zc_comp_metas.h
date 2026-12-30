@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define ZC_COMP_COUNT 146
+#define ZC_COMP_COUNT 147
 #define ZC_COMP_CAT_COUNT 4
 
 typedef enum {
@@ -316,7 +316,9 @@ static const zc_comp_meta_t g_comp_metas[ZC_COMP_COUNT] = {
     { "zumaluxorport.dll", "modules/", 0, ZC_COMP_TYPE_CORE, false, -1,
       "Luxor Pyramid Z-Order Engine - Renders the dynamic 12-frame Green-to-Red Luxor pyramid cover ON TOP of balls during gameplay and Skull Defeat while keeping the shadow base underneath." },
     { "zumaextraadv.dll", "modules/", 0, ZC_COMP_TYPE_CORE, false, -1,
-      "Extra Adventure Engine - Enables multiple StageProgression modes (e.g. Spiral Edition) with isolated saves, progress, and high scores." }
+      "Extra Adventure Engine - Enables multiple StageProgression modes (e.g. Spiral Edition) with isolated saves, progress, and high scores." },
+    { "zumapopup.dll", "modules/", 0, ZC_COMP_TYPE_OPTIONAL, false, -1,
+      "Loading Screen Tips Popup Engine - Displays pure-retail Aztec tip cards and top-right ? TIPS toggle during LoadingScreen." },
 };
 
 static const struct {

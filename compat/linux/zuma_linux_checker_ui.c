@@ -21,9 +21,9 @@
 #define MIN_TARGET_W          480
 #define MIN_TARGET_H          320
 #define ZDC_CLIENT_W          656
-#define MODULE_COUNT          17
-#define GAMEPLAY_MODULE_COUNT 15
-#define RES_MODULE_START      15
+#define MODULE_COUNT          18
+#define GAMEPLAY_MODULE_COUNT 16
+#define RES_MODULE_START      16
 #define RES_MODULE_COUNT      2
 
 typedef struct {
@@ -54,7 +54,8 @@ static ZcChkModule g_chk_mods[MODULE_COUNT] = {
     { "zumacustompath.dll",  "zumacustompath.dll",  "Relative Level Asset Path Engine",        false, false, false, true, false },
     { "zumaluxorport.dll",   "zumaluxorport.dll",   "Luxor Pyramid Z-Order & Danger Engine",   true,  false, false, true, false },
     { "zumaextraadv.dll",    "zumaextraadv.dll",    "Extra Adventure Progression Engine",      true,  false, false, true, false },
-    /* Category 3: Resolution & Display Driver Modules (15..16) */
+    { "zumapopup.dll",       "zumapopup.dll",       "Loading Screen Tips Popup Engine",        false, false, false, true, false },
+    /* Category 3: Resolution & Display Driver Modules (16..17) */
     { "zumadisplay.dll",     "zumadisplay.dll",     "Display & Window Driver (F11/DD)",      false, false, false, true, false },
     { "zumareshandler.dll",  "zumareshandler.dll",  "Resolution & UI Layout Patcher",        false, false, false, true, false },
 };
@@ -76,8 +77,9 @@ static const int k_mod_to_compmask_idx[MODULE_COUNT] = {
     142, /* 12: zumacustompath.dll  */
     144, /* 13: zumaluxorport.dll   */
     145, /* 14: zumaextraadv.dll    */
-      7, /* 15: zumadisplay.dll     */
-      8  /* 16: zumareshandler.dll  */
+    146, /* 15: zumapopup.dll       */
+      7, /* 16: zumadisplay.dll     */
+      8  /* 17: zumareshandler.dll  */
 };
 
 typedef struct {
@@ -1004,8 +1006,8 @@ static Clay_RenderCommandArray build_checker_layout(
 ) {
     static char s_patch_buf[64];
     static char s_res_str[48];
-    if (is_lite) snprintf(s_patch_buf, sizeof(s_patch_buf), "ZuLuxer v0.1.2 Lite");
-    else         snprintf(s_patch_buf, sizeof(s_patch_buf), "ZuLuxer v0.1.2");
+    if (is_lite) snprintf(s_patch_buf, sizeof(s_patch_buf), "ZuLuxer v0.1.3 Lite");
+    else         snprintf(s_patch_buf, sizeof(s_patch_buf), "ZuLuxer v0.1.3");
     snprintf(s_res_str, sizeof(s_res_str), "%d x %d", res->w, res->h);
 
     bool is_custom_assets = (res->has_zres && (res->w != 640 || res->h != 480));
@@ -1383,8 +1385,8 @@ int zc_linux_show_dll_checker(const char *exe_path, const char *game_dir, int is
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 
     const char *title = is_lite
-        ? "ZuLuxer v0.1.2 Lite - Module & Dependency Checker"
-        : "ZuLuxer v0.1.2 - Module & Dependency Checker";
+        ? "ZuLuxer v0.1.3 Lite - Module & Dependency Checker"
+        : "ZuLuxer v0.1.3 - Module & Dependency Checker";
 
     Uint32 wflags = SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN;
     SDL_Window *win = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,

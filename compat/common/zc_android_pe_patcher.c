@@ -989,13 +989,13 @@ static const char *const k_legacy_rm_xmls[4] = {
     "properties/transitions.xml"
 };
 
-static const char *const k_sidecar_dlls[17] = {
+static const char *const k_sidecar_dlls[18] = {
     "zumadllchecker.dll", "zumacustommap.dll", "zumacplxcredit.dll",
     "zumatestingkit.dll", "zumadisplay.dll", "zumareshandler.dll",
     "zumapriority.dll", "zumablends.dll", "zumapathattr.dll",
     "zumaextraoption.dll", "zumacolorblind.dll", "zumaerrorreport.dll",
     "zumaextraskin.dll", "zumacustompath.dll", "zumaluxorport.dll",
-    "zumaextraadv.dll", "zumaextracolor.dll"
+    "zumaextraadv.dll", "zumapopup.dll", "zumaextracolor.dll"
 };
 
 static const char *const k_legacy_dlls[12] = {
@@ -1826,7 +1826,7 @@ bool zc_android_patch_game(const zc_android_patch_opts_t *opts, zc_android_patch
         const char *name;
         bool full_only;
         int comp_idx;
-    } sidecars[17] = {
+    } sidecars[] = {
         { "zumadllchecker.dll",  false, 0   },
         { "zumacustommap.dll",   false, 4   },
         { "zumacplxcredit.dll",  false, 5   },
@@ -1843,6 +1843,7 @@ bool zc_android_patch_game(const zc_android_patch_opts_t *opts, zc_android_patch
         { "zumacustompath.dll",  false, 142 },
         { "zumaluxorport.dll",   false, 144 },
         { "zumaextraadv.dll",    false, 145 },
+        { "zumapopup.dll",       false, 146 },
         { "zumaextracolor.dll",  false, 1   },
     };
 

@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-VERSION="v0.1.2"
+VERSION="v0.1.3"
 EDITION="full"
 ARCH_MODE="$(uname -m)"
 MAKE_ARCHIVE=1
@@ -34,6 +34,7 @@ MODULES=(
     "zumapathattr.dll" "zumaextraoption.dll" "zumacolorblind.dll" "zumaerrorreport.dll"
     "zumaextraskin.dll" "zumacustompath.dll" "zumaextracolor.dll" "zumaluxorport.dll"
     "zumaextraadv.dll"
+    "zumapopup.dll"
 )
 
 BUILD_DIR="$SCRIPT_DIR/build/$EDITION"
