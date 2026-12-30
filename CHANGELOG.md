@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed missing coin-shattering and foreground sparkles (`prio=5`) in `zumapriority.dll`: removed per-frame `ClearExtSparkles()` from `ClearExtDrawer()`, moved cleanup to `ZPR_OnLoadBegin()` / `ZPR_OnHoleMgrDestroy()`, and raised extended sparkle interception from `prio >= 5` to `prio >= 6`.
 - Fixed multi-edition VC80 (`PopCap 1.1` & `Steam PopCapLoader`) hooks in `zumaextraadv.dll` (`.zdata` `'ZRES'` `Graphics::FillRect`, silenced spurious VC80 `std::string::assign` error, and `0x610 + zuma_abi_app_bias()` for `HighScoreMgr::GetHighScores` / `AddHighScore`).
 - Fixed `zumaluxorport.dll` VC80 (`PopCap 1.1` & `Steam`) AOBs and offsets: `HoleMgr::DrawHole`, `HoleMgr::Draw` (with automatic `SetDrawMode` vs `SetColorizeImages` detection), `HoleMgr::PlaceHole`, `CurveMgr::DoPathSparkles`, and `zuma_abi_widget_bias()` (`+0x30`) for `board->mSparkleMgr` / `board->mSoundMgr`.
+- Fixed Full-Game `images/` and `imagescustomres/` coexistence (`src/app/zc_resource.c`): stopped moving vanilla `images/` assets to `bak/images/` when deploying `imagescustomres/` overrides so disabling `zumareshandler.dll` never loses vanilla assets.
+- Hardened `zumareshandler.dll`: added cross-extension shadowing guard (`zrh_has_customres_sibling_ext`) and opaque `imagescustomres/<stem>.webp` legacy alpha-mask suppression (`zrh_should_suppress_legacy_mask`) so vanilla `images/LoaderBar.gif` and `images/_mmscreen.gif` cannot override or corrupt HD `imagescustomres/` assets.
+- Hardened `zumadisplay.dll`: added VC70 `Board::Pause` underflow clamp (`0x403fe0`) preventing stuck pause unable to continue, replaced global `g_pfnOrigWndProc` with a 16-slot per-HWND subclass table eliminating WndProc recursion/stack overflow on Fullscreen toggle, and added `SyncActiveDimensions()` when `zumareshandler.dll=0`.
 
 ## [v0.1.1] - 2026-12-29
 

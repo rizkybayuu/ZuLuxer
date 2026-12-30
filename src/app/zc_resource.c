@@ -717,12 +717,17 @@ bool zc_resource_backup_native_alpha_masks(const char *target_zuma_dir, zc_log_f
 
             for (int m = 0; m < 2; ++m) {
                 if (fullgame_has_customres_stem(mask_stems[m])) continue;
-                moved_total += backup_matching_image_stems_to_bak(target_zuma_dir, "images", mask_stems[m]);
-
-                char cust_dir[MAX_PATH];
-                snprintf(cust_dir, sizeof(cust_dir), "%s\\imagescustomres", target_zuma_dir);
-                if (GetFileAttributesA(cust_dir) != INVALID_FILE_ATTRIBUTES) {
-                    delete_matching_image_stems_in_dir(cust_dir, mask_stems[m]);
+                if (d == 0) {
+                    /* imagescustomres/: only clean legacy masks within imagescustomres/,
+                     * never move vanilla images/ files to bak/images/. */
+                    char cust_dir[MAX_PATH];
+                    snprintf(cust_dir, sizeof(cust_dir), "%s\\imagescustomres", target_zuma_dir);
+                    if (GetFileAttributesA(cust_dir) != INVALID_FILE_ATTRIBUTES) {
+                        delete_matching_image_stems_in_dir(cust_dir, mask_stems[m]);
+                    }
+                } else {
+                    /* images/: same-folder legacy mask conflict inside images/. */
+                    moved_total += backup_matching_image_stems_to_bak(target_zuma_dir, "images", mask_stems[m]);
                 }
             }
         } while (FindNextFileA(h, &fd));
@@ -771,11 +776,10 @@ bool zc_resource_backup_fullgame_conflicts(const char *target_zuma_dir, bool all
                 }
             }
         } else if (_stricmp(it->domain, "imagescustomres") == 0) {
-            /* Two-domain adaptive backup: check BOTH images/ AND imagescustomres/ */
-            const char *suffix = rel_dir_bs + strlen("imagescustomres");
-            char img_rel_bs[MAX_PATH];
-            snprintf(img_rel_bs, sizeof(img_rel_bs), "images%s", suffix);
-            backup_dir_conflicts(target_zuma_dir, img_rel_bs, img_rel_bs, it->stem, it->is_image, exact_fname);
+            /* Never move vanilla images/ files into bak/images/ when deploying into
+             * imagescustomres/, so both vanilla (images/) and HD (imagescustomres/)
+             * coexist and disabling zumareshandler.dll never causes missing assets.
+             * Same-folder conflicts in images/ are handled in the else branch below. */
             if (backup_existing_customres) {
                 backup_dir_conflicts(target_zuma_dir, rel_dir_bs, rel_dir_bs, it->stem, it->is_image, exact_fname);
             } else {
@@ -791,7 +795,7 @@ bool zc_resource_backup_fullgame_conflicts(const char *target_zuma_dir, bool all
                     }
                 }
             }
-            /* Also suppress legacy _<stem> and <stem>_ alpha masks in images/ and imagescustomres/
+            /* Also suppress legacy _<stem> and <stem>_ alpha masks inside imagescustomres/
              * for native-alpha formats (.png / .webp) when not explicitly provided in imagescustomres/. */
             size_t slen = strlen(it->stem);
             if (it->is_image && has_png_or_webp_ext_ci(it->rel_path) &&
@@ -801,7 +805,6 @@ bool zc_resource_backup_fullgame_conflicts(const char *target_zuma_dir, bool all
                 snprintf(mask_stems[1], sizeof(mask_stems[1]), "%s_", it->stem);
                 for (int m = 0; m < 2; ++m) {
                     if (fullgame_has_customres_stem(mask_stems[m])) continue;
-                    backup_dir_conflicts(target_zuma_dir, img_rel_bs, img_rel_bs, mask_stems[m], true, "");
                     if (backup_existing_customres) {
                         backup_dir_conflicts(target_zuma_dir, rel_dir_bs, rel_dir_bs, mask_stems[m], true, "");
                     } else {
