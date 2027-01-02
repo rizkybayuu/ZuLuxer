@@ -237,11 +237,12 @@ Windows Authenticode signing via [SignPath Foundation](https://signpath.org/) is
 ## Documentation
 
 - [Sidecar DLL Overview & ImageBase Map](docs/sidecar_dll_overview.md)
-- [Signing & Trust Guide](docs/SIGNING_AND_TRUST.md)
+- [Layout Specification](docs/layout_specification.md) | [ExtraVar & Skins Specification](docs/extravar_skins_specification.md) | [Blend Modes Specification](docs/blend_modes_specification.md)
+- [Compatibility Architecture](compat/ARCHITECTURE.md)
 - [Linux Port Guide](compat/linux/README.md)
 - [macOS Native Shell](compat/macos/README.md)
 - [iOS & iPadOS Native App](compat/ios/README.md)
-- [Security & Code Signing Policy](SECURITY.md)
+- [Signing & Trust Guide](docs/SIGNING_AND_TRUST.md) | [Security & Code Signing Policy](SECURITY.md)
 
 ---
 
